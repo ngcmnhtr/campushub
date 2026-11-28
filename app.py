@@ -310,10 +310,12 @@ REGISTRATION_SELECT = """
 """
 
 
-# Registrations page
+
+# Registrations page with search and filters
 @app.route("/registrations", methods=["GET", "POST"])
 def registrations():
 
+    # CREATE a new registration
     if request.method == "POST":
         try:
             student_id = positive_id("student_id")
@@ -334,6 +336,53 @@ def registrations():
 
         return redirect(url_for("registrations"))
 
+    # Receive search and filter values
+    search = request.args.get("search", "").strip()
+    semester_filter = request.args.get("semester", "").strip()
+    status_filter = request.args.get("status", "").strip()
+
+    # Validate the status filter
+    if status_filter not in STATUSES:
+        status_filter = ""
+
+    # Build a dynamic SQL query
+    conditions = []
+    params = []
+
+    # Search by student name, course code or course title
+    if search:
+        conditions.append(
+            "(s.full_name ILIKE %s "
+            "OR c.course_code ILIKE %s "
+            "OR c.course_title ILIKE %s)"
+        )
+
+        search_value = f"%{search}%"
+
+        params.extend([
+            search_value,
+            search_value,
+            search_value
+        ])
+
+    # Filter by semester
+    if semester_filter:
+        conditions.append("r.semester = %s")
+        params.append(semester_filter)
+
+    # Filter by status
+    if status_filter:
+        conditions.append("r.status = %s")
+        params.append(status_filter)
+
+    query = REGISTRATION_SELECT
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    query += " ORDER BY r.registration_id"
+
+    # Retrieve records from PostgreSQL
     with get_connection() as conn:
         with conn.cursor() as cur:
 
@@ -350,8 +399,14 @@ def registrations():
             courses_list = cur.fetchall()
 
             cur.execute(
-                REGISTRATION_SELECT + " ORDER BY r.registration_id"
+                "SELECT DISTINCT semester "
+                "FROM registrations ORDER BY semester"
             )
+            semesters_list = [
+                row[0] for row in cur.fetchall()
+            ]
+
+            cur.execute(query, params)
             registrations_list = cur.fetchall()
 
     return render_template(
@@ -359,6 +414,10 @@ def registrations():
         students=students_list,
         courses=courses_list,
         registrations=registrations_list,
+        semesters=semesters_list,
+        search=search,
+        semester_filter=semester_filter,
+        status_filter=status_filter,
     )
 
 

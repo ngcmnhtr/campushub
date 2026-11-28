@@ -4,6 +4,8 @@
 
 <h2>Registrations</h2>
 
+<!-- Add registration form -->
+
 <form method="POST">
 
     <input type="hidden" name="csrf_token"
@@ -16,9 +18,11 @@
         <option value="">Select Student</option>
 
         {% for student in students %}
+
             <option value="{{ student[0] }}">
                 {{ student[1] }}
             </option>
+
         {% endfor %}
 
     </select>
@@ -28,36 +32,145 @@
         <option value="">Select Course</option>
 
         {% for course in courses %}
+
             <option value="{{ course[0] }}">
                 {{ course[1] }} - {{ course[2] }}
             </option>
+
         {% endfor %}
 
     </select>
 
-    <input type="text" id="semester" name="semester"
-           maxlength="30" aria-label="Semester"
+    <input type="text"
+           name="semester"
+           maxlength="30"
            placeholder="Semester"
-           value="Winter 2026" required>
+           aria-label="Semester"
+           value="Winter 2026"
+           required>
 
-    <select id="status" name="status"
-            aria-label="Status" required>
+    <select name="status" aria-label="Status" required>
 
         {% for status in statuses %}
+
             <option value="{{ status }}">
                 {{ status }}
             </option>
+
         {% endfor %}
 
     </select>
 
-    <button type="submit">Add Registration</button>
+    <button type="submit">
+        + Add Registration
+    </button>
 
 </form>
+
+
+<!-- Search and filter panel -->
+
+<h3>Search and Filter Registrations</h3>
+
+<form method="GET"
+      action="{{ url_for('registrations') }}"
+      class="filter-panel">
+
+    <div class="filter-group">
+
+        <label for="search">Search</label>
+
+        <input type="text"
+               id="search"
+               name="search"
+               value="{{ search }}"
+               placeholder="Student or course...">
+
+    </div>
+
+    <div class="filter-group">
+
+        <label for="semester-filter">Semester</label>
+
+        <select id="semester-filter" name="semester">
+
+            <option value="">
+                All Semesters
+            </option>
+
+            {% for semester in semesters %}
+
+                <option value="{{ semester }}"
+                    {% if semester_filter == semester %}
+                        selected
+                    {% endif %}>
+
+                    {{ semester }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div class="filter-group">
+
+        <label for="status-filter">Status</label>
+
+        <select id="status-filter" name="status">
+
+            <option value="">
+                All Statuses
+            </option>
+
+            {% for status in statuses %}
+
+                <option value="{{ status }}"
+                    {% if status_filter == status %}
+                        selected
+                    {% endif %}>
+
+                    {{ status }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div class="filter-actions">
+
+        <button type="submit">
+            Search
+        </button>
+
+        <a class="btn secondary-btn"
+           href="{{ url_for('registrations') }}">
+            Reset
+        </a>
+
+    </div>
+
+</form>
+
+
+<!-- Search result count -->
+
+<p class="results-count">
+    Showing {{ registrations|length }} registration(s)
+</p>
+
+
+<!-- Registration results table -->
 
 <table>
 
     <thead>
+
         <tr>
             <th>ID</th>
             <th>Student</th>
@@ -67,6 +180,7 @@
             <th>Registered On</th>
             <th>Actions</th>
         </tr>
+
     </thead>
 
     <tbody>
@@ -74,14 +188,28 @@
         {% for registration in registrations %}
 
         <tr>
+
             <td>{{ registration[0] }}</td>
+
             <td>{{ registration[1] }}</td>
-            <td>{{ registration[2] }} - {{ registration[3] }}</td>
+
+            <td>
+                {{ registration[2] }} -
+                {{ registration[3] }}
+            </td>
+
             <td>{{ registration[4] }}</td>
-            <td>{{ registration[5] }}</td>
+
+            <td>
+                <span class="status-badge badge-{{ registration[5]|lower }}">
+                    {{ registration[5] }}
+                </span>
+            </td>
+
             <td>{{ registration[6] }}</td>
 
             <td>
+
                 <div class="actions">
 
                     <a class="btn"
@@ -93,7 +221,8 @@
                           action="{{ url_for('delete_registration', registration_id=registration[0]) }}"
                           class="inline-delete">
 
-                        <input type="hidden" name="csrf_token"
+                        <input type="hidden"
+                               name="csrf_token"
                                value="{{ csrf_token() }}">
 
                         <button class="delete-btn"
@@ -105,6 +234,17 @@
                     </form>
 
                 </div>
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="7" class="empty-state">
+                No matching registrations found.
+                Try changing your search or filters.
             </td>
         </tr>
 
