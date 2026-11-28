@@ -156,9 +156,73 @@ def registration_fields():
     return semester, status
 
 
+
 @app.route("/")
 def home():
-    return redirect(url_for("registrations"))
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/dashboard")
+def dashboard():
+
+    # Count all students
+    total_students = read_rows(
+        "SELECT COUNT(*) FROM students"
+    )[0][0]
+
+    # Count all courses
+    total_courses = read_rows(
+        "SELECT COUNT(*) FROM courses"
+    )[0][0]
+
+    # Count all registrations
+    total_registrations = read_rows(
+        "SELECT COUNT(*) FROM registrations"
+    )[0][0]
+
+    # Count registrations for each course
+    course_statistics = read_rows("""
+        SELECT
+            c.course_title,
+            COUNT(r.registration_id)
+        FROM courses c
+        LEFT JOIN registrations r
+            ON c.course_id = r.course_id
+        GROUP BY c.course_id, c.course_title
+        ORDER BY COUNT(r.registration_id) DESC,
+                 c.course_title
+    """)
+
+    # Count registrations by status
+    status_rows = read_rows("""
+        SELECT status, COUNT(*)
+        FROM registrations
+        GROUP BY status
+    """)
+
+    status_counts = dict(status_rows)
+
+    status_statistics = [
+        (status, status_counts.get(status, 0))
+        for status in STATUSES
+    ]
+
+    # Find the largest course enrollment
+    max_enrollment = max(
+        (row[1] for row in course_statistics),
+        default=0
+    )
+
+    return render_template(
+        "dashboard.html",
+        total_students=total_students,
+        total_courses=total_courses,
+        total_registrations=total_registrations,
+        course_statistics=course_statistics,
+        status_statistics=status_statistics,
+        max_enrollment=max_enrollment
+    )
+
 
 
 # Students page
