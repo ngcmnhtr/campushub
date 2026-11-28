@@ -1,0 +1,367 @@
+
+"""College registration lab using Flask and Psycopg 3."""
+
+import os
+import re
+import secrets
+from pathlib import Path
+
+import psycopg
+from dotenv import load_dotenv
+from flask import (
+    Flask, abort, flash, redirect, render_template,
+    request, session, url_for,
+)
+
+# Load configuration
+load_dotenv(Path(__file__).with_name(".env"))
+
+app = Flask(__name__)
+
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+
+if not DATABASE_URL:
+    raise RuntimeError("Set DATABASE_URL in .env before starting.")
+
+if len(SECRET_KEY) < 32 or SECRET_KEY == "your-secret-key-here":
+    raise RuntimeError("Set a random SECRET_KEY of at least 32 characters.")
+
+app.config.update(
+    SECRET_KEY=SECRET_KEY,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    MAX_CONTENT_LENGTH=16 * 1024,
+)
+
+STATUSES = (
+    "Registered", "Pending", "Completed",
+    "Cancelled", "Dropped"
+)
+
+
+def get_connection():
+    """Open a PostgreSQL connection."""
+    return psycopg.connect(DATABASE_URL, connect_timeout=5)
+
+
+def csrf_token():
+    """Create a session token to protect forms."""
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return session["csrf_token"]
+
+
+@app.context_processor
+def template_helpers():
+    return {"csrf_token": csrf_token, "statuses": STATUSES}
+
+
+@app.before_request
+def protect_forms():
+    """Reject invalid POST requests."""
+    if request.method == "POST":
+        expected = session.get("csrf_token", "")
+        supplied = request.form.get("csrf_token", "")
+
+        if not expected or not secrets.compare_digest(
+            expected.encode("utf-8"), supplied.encode("utf-8")
+        ):
+            abort(400, description="Invalid form token. Reload the page.")
+
+
+def read_rows(query, params=()):
+    """Read records and close the database connection."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            return cur.fetchall()
+
+
+def save_change(query, params, message):
+    """Commit valid changes or roll back on errors."""
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, params)
+                changed = cur.rowcount
+
+        flash(
+            message if changed else "Registration not found.",
+            "success" if changed else "error"
+        )
+
+    except psycopg.errors.UniqueViolation:
+        flash(
+            "This record already exists. Check the unique fields.",
+            "error"
+        )
+
+    except psycopg.errors.ForeignKeyViolation:
+        flash("Select an existing student and course.", "error")
+
+    except (psycopg.DataError, psycopg.IntegrityError):
+        flash("The values do not meet the database rules.", "error")
+
+    except psycopg.Error as error:
+        app.logger.error(
+            "Database write failed: %s", type(error).__name__
+        )
+        flash(
+            "Database operation failed. Check the server and retry.",
+            "error"
+        )
+
+
+@app.errorhandler(psycopg.Error)
+def database_read_error(error):
+    app.logger.error(
+        "Database read failed: %s", type(error).__name__
+    )
+    return render_template("error.html"), 503
+
+
+def text_field(name, limit):
+    """Validate required text fields."""
+    value = request.form.get(name, "").strip()
+
+    if not value or len(value) > limit:
+        raise ValueError(
+            f"{name} is required and allows at most {limit} characters."
+        )
+
+    return value
+
+
+def positive_id(name):
+    """Validate positive PostgreSQL integer IDs."""
+    try:
+        value = int(request.form.get(name, ""))
+    except ValueError:
+        raise ValueError(f"Select a valid {name}.") from None
+
+    if not 1 <= value <= 2147483647:
+        raise ValueError(f"Select a valid {name}.")
+
+    return value
+
+
+def registration_fields():
+    semester = text_field("semester", 30)
+    status = text_field("status", 30)
+
+    if status not in STATUSES:
+        raise ValueError("Choose a status from the list.")
+
+    return semester, status
+
+
+@app.route("/")
+def home():
+    return redirect(url_for("registrations"))
+
+
+# Students page
+@app.route("/students", methods=["GET", "POST"])
+def students():
+
+    if request.method == "POST":
+        try:
+            full_name = text_field("full_name", 100)
+            email = text_field("email", 120)
+            program = text_field("program", 100)
+
+            if not re.fullmatch(
+                r"[^\s@]+@[^\s@]+\.[^\s@]+", email
+            ):
+                raise ValueError(
+                    "Enter an email address such as name@example.com."
+                )
+
+        except ValueError as error:
+            flash(str(error), "error")
+
+        else:
+            save_change(
+                "INSERT INTO students (full_name, email, program) "
+                "VALUES (%s, %s, %s)",
+                (full_name, email, program),
+                "Student added successfully.",
+            )
+
+        return redirect(url_for("students"))
+
+    rows = read_rows(
+        "SELECT student_id, full_name, email, program "
+        "FROM students ORDER BY student_id"
+    )
+
+    return render_template("students.html", students=rows)
+
+
+# Courses page
+@app.route("/courses", methods=["GET", "POST"])
+def courses():
+
+    if request.method == "POST":
+        try:
+            course_code = text_field("course_code", 20).upper()
+
+            if len(course_code) > 20:
+                raise ValueError(
+                    "Course code allows at most 20 characters."
+                )
+
+            course_title = text_field("course_title", 150)
+
+        except ValueError as error:
+            flash(str(error), "error")
+
+        else:
+            save_change(
+                "INSERT INTO courses "
+                "(course_code, course_title) VALUES (%s, %s)",
+                (course_code, course_title),
+                "Course added successfully.",
+            )
+
+        return redirect(url_for("courses"))
+
+    rows = read_rows(
+        "SELECT course_id, course_code, course_title "
+        "FROM courses ORDER BY course_id"
+    )
+
+    return render_template("courses.html", courses=rows)
+
+
+# Join students, courses and registrations
+REGISTRATION_SELECT = """
+    SELECT r.registration_id, s.full_name,
+           c.course_code, c.course_title,
+           r.semester, r.status, r.registered_on
+    FROM registrations r
+    JOIN students s ON r.student_id = s.student_id
+    JOIN courses c ON r.course_id = c.course_id
+"""
+
+
+# Registrations page
+@app.route("/registrations", methods=["GET", "POST"])
+def registrations():
+
+    if request.method == "POST":
+        try:
+            student_id = positive_id("student_id")
+            course_id = positive_id("course_id")
+            semester, status = registration_fields()
+
+        except ValueError as error:
+            flash(str(error), "error")
+
+        else:
+            save_change(
+                "INSERT INTO registrations "
+                "(student_id, course_id, semester, status) "
+                "VALUES (%s, %s, %s, %s)",
+                (student_id, course_id, semester, status),
+                "Registration added successfully.",
+            )
+
+        return redirect(url_for("registrations"))
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute(
+                "SELECT student_id, full_name "
+                "FROM students ORDER BY full_name"
+            )
+            students_list = cur.fetchall()
+
+            cur.execute(
+                "SELECT course_id, course_code, course_title "
+                "FROM courses ORDER BY course_code"
+            )
+            courses_list = cur.fetchall()
+
+            cur.execute(
+                REGISTRATION_SELECT + " ORDER BY r.registration_id"
+            )
+            registrations_list = cur.fetchall()
+
+    return render_template(
+        "registrations.html",
+        students=students_list,
+        courses=courses_list,
+        registrations=registrations_list,
+    )
+
+
+# Edit a registration
+@app.route(
+    "/registrations/<int:registration_id>/edit",
+    methods=["GET", "POST"]
+)
+def edit_registration(registration_id):
+
+    if request.method == "POST":
+        try:
+            semester, status = registration_fields()
+
+        except ValueError as error:
+            flash(str(error), "error")
+
+            return redirect(
+                url_for(
+                    "edit_registration",
+                    registration_id=registration_id
+                )
+            )
+
+        save_change(
+            "UPDATE registrations SET semester = %s, status = %s "
+            "WHERE registration_id = %s",
+            (semester, status, registration_id),
+            "Registration updated successfully.",
+        )
+
+        return redirect(url_for("registrations"))
+
+    rows = read_rows(
+        REGISTRATION_SELECT + " WHERE r.registration_id = %s",
+        (registration_id,)
+    )
+
+    if not rows:
+        abort(404, description="Registration not found.")
+
+    return render_template(
+        "edit_registration.html",
+        registration=rows[0]
+    )
+
+
+# Delete a registration
+@app.route(
+    "/registrations/<int:registration_id>/delete",
+    methods=["POST"]
+)
+def delete_registration(registration_id):
+
+    save_change(
+        "DELETE FROM registrations WHERE registration_id = %s",
+        (registration_id,),
+        "Registration deleted successfully.",
+    )
+
+    return redirect(url_for("registrations"))
+
+
+# Start the local web server
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )

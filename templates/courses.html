@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Courses</h2>
+
+<form method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <h3>Add New Course</h3>
+
+    <input type="text" id="course_code" name="course_code"
+           maxlength="20" placeholder="Course Code"
+           required aria-label="Course Code">
+
+    <input type="text" id="course_title" name="course_title"
+           maxlength="150" placeholder="Course Title"
+           required aria-label="Course Title">
+
+    <button type="submit">Add Course</button>
+
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Course Code</th>
+            <th>Course Title</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for course in courses %}
+        <tr>
+            <td>{{ course[0] }}</td>
+            <td>{{ course[1] }}</td>
+            <td>{{ course[2] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

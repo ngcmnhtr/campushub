@@ -1,0 +1,117 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Registrations</h2>
+
+<form method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <h3>Add New Registration</h3>
+
+    <select name="student_id" aria-label="Student" required>
+
+        <option value="">Select Student</option>
+
+        {% for student in students %}
+            <option value="{{ student[0] }}">
+                {{ student[1] }}
+            </option>
+        {% endfor %}
+
+    </select>
+
+    <select name="course_id" aria-label="Course" required>
+
+        <option value="">Select Course</option>
+
+        {% for course in courses %}
+            <option value="{{ course[0] }}">
+                {{ course[1] }} - {{ course[2] }}
+            </option>
+        {% endfor %}
+
+    </select>
+
+    <input type="text" id="semester" name="semester"
+           maxlength="30" aria-label="Semester"
+           placeholder="Semester"
+           value="Winter 2026" required>
+
+    <select id="status" name="status"
+            aria-label="Status" required>
+
+        {% for status in statuses %}
+            <option value="{{ status }}">
+                {{ status }}
+            </option>
+        {% endfor %}
+
+    </select>
+
+    <button type="submit">Add Registration</button>
+
+</form>
+
+<table>
+
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Student</th>
+            <th>Course</th>
+            <th>Semester</th>
+            <th>Status</th>
+            <th>Registered On</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for registration in registrations %}
+
+        <tr>
+            <td>{{ registration[0] }}</td>
+            <td>{{ registration[1] }}</td>
+            <td>{{ registration[2] }} - {{ registration[3] }}</td>
+            <td>{{ registration[4] }}</td>
+            <td>{{ registration[5] }}</td>
+            <td>{{ registration[6] }}</td>
+
+            <td>
+                <div class="actions">
+
+                    <a class="btn"
+                       href="{{ url_for('edit_registration', registration_id=registration[0]) }}">
+                        Edit
+                    </a>
+
+                    <form method="POST"
+                          action="{{ url_for('delete_registration', registration_id=registration[0]) }}"
+                          class="inline-delete">
+
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button class="delete-btn"
+                                type="submit"
+                                onclick="return confirmDelete();">
+                            Delete
+                        </button>
+
+                    </form>
+
+                </div>
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

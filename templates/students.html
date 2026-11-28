@@ -1,0 +1,52 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Students</h2>
+
+<form method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <h3>Add New Student</h3>
+
+    <input type="text" id="full_name" name="full_name"
+           maxlength="100" placeholder="Full Name"
+           required aria-label="Full Name">
+
+    <input type="email" id="email" name="email"
+           maxlength="120" placeholder="Email"
+           required aria-label="Email">
+
+    <input type="text" id="program" name="program"
+           maxlength="100" placeholder="Program"
+           required aria-label="Program">
+
+    <button type="submit">Add Student</button>
+
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Program</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for student in students %}
+        <tr>
+            <td>{{ student[0] }}</td>
+            <td>{{ student[1] }}</td>
+            <td>{{ student[2] }}</td>
+            <td>{{ student[3] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

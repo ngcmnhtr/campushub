@@ -1,0 +1,62 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Edit Registration</h2>
+
+{% if registration %}
+
+    <p>
+        <strong>Student:</strong>
+        {{ registration[1] }}
+    </p>
+
+    <p>
+        <strong>Course:</strong>
+        {{ registration[2] }} - {{ registration[3] }}
+    </p>
+
+    <form method="POST">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="semester">Semester:</label>
+
+        <input type="text" id="semester" name="semester"
+               maxlength="30"
+               value="{{ registration[4] }}" required>
+
+        <label for="status">Status:</label>
+
+        <select id="status" name="status" required>
+
+            {% for status in statuses %}
+
+            <option value="{{ status }}"
+                {% if registration[5] == status %}
+                    selected
+                {% endif %}>
+                {{ status }}
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Update Registration</button>
+
+        <a class="btn"
+           href="{{ url_for('registrations') }}">
+            Cancel
+        </a>
+
+    </form>
+
+{% else %}
+
+    <p>Registration not found.</p>
+
+{% endif %}
+
+{% endblock %}
