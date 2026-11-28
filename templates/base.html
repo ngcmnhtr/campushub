@@ -348,6 +348,12 @@
                 MANAGEMENT
             </div>
 
+
+            <a href="{{ url_for('dashboard') }}"
+            class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                📊 Dashboard
+            </a>
+
             <a href="{{ url_for('registrations') }}"
                class="{{ 'active' if request.endpoint in ['registrations', 'edit_registration'] else '' }}">
                 📋 Registrations

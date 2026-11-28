@@ -1,0 +1,298 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+
+    .dashboard-subtitle {
+        color: #64748b;
+        margin-top: -15px;
+        margin-bottom: 28px;
+        font-size: 14px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .stat-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+    }
+
+    .stat-icon {
+        font-size: 27px;
+        margin-bottom: 14px;
+    }
+
+    .stat-label {
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .stat-value {
+        font-size: 38px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 8px 0;
+    }
+
+    .stat-description {
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .analytics-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 24px;
+    }
+
+    .analytics-card h3 {
+        margin-bottom: 8px;
+    }
+
+    .analytics-description {
+        color: #64748b;
+        font-size: 13px;
+        margin-bottom: 25px;
+    }
+
+    .chart-item {
+        margin-bottom: 22px;
+    }
+
+    .chart-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 9px;
+        font-size: 13px;
+    }
+
+    .chart-track {
+        height: 13px;
+        border-radius: 10px;
+        background: #e2e8f0;
+        overflow: hidden;
+    }
+
+    .chart-bar {
+        height: 100%;
+        background: #2563eb;
+        border-radius: 10px;
+    }
+
+    .status-registered {
+        background: #2563eb;
+    }
+
+    .status-pending {
+        background: #d97706;
+    }
+
+    .status-completed {
+        background: #16a34a;
+    }
+
+    .status-cancelled {
+        background: #dc2626;
+    }
+
+    .status-dropped {
+        background: #64748b;
+    }
+
+    .quick-actions {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 24px;
+    }
+
+    .quick-actions .btn {
+        margin: 5px 8px 5px 0;
+    }
+
+    @media (max-width: 1000px) {
+
+        .analytics-grid {
+            grid-template-columns: 1fr;
+        }
+
+    }
+
+    @media (max-width: 600px) {
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+    }
+
+</style>
+
+<h2>Dashboard Overview</h2>
+
+<p class="dashboard-subtitle">
+    Welcome to CampusHub.
+    Monitor and manage college registration activity.
+</p>
+
+<!-- Summary cards -->
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">
+            {{ total_students }}
+        </div>
+        <div class="stat-description">
+            Students in the database
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div class="stat-label">Total Courses</div>
+        <div class="stat-value">
+            {{ total_courses }}
+        </div>
+        <div class="stat-description">
+            Available college courses
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-label">Total Registrations</div>
+        <div class="stat-value">
+            {{ total_registrations }}
+        </div>
+        <div class="stat-description">
+            All course registration records
+        </div>
+    </div>
+
+</div>
+
+<!-- Analytics -->
+
+<div class="analytics-grid">
+
+    <!-- Course enrollment chart -->
+
+    <div class="analytics-card">
+
+        <h3>Course Enrollment</h3>
+
+        <p class="analytics-description">
+            Number of registrations per course,
+            including all statuses
+        </p>
+
+        {% for course in course_statistics %}
+
+        <div class="chart-item">
+
+            <div class="chart-label">
+                <span>{{ course[0] }}</span>
+                <strong>{{ course[1] }}</strong>
+            </div>
+
+            <div class="chart-track">
+
+                <div class="chart-bar"
+                     style="width: {{ (course[1] / max_enrollment * 100) if max_enrollment else 0 }}%;">
+                </div>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p>No courses available.</p>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- Registration status chart -->
+
+    <div class="analytics-card">
+
+        <h3>Registration Status</h3>
+
+        <p class="analytics-description">
+            Distribution of registration records
+        </p>
+
+        {% for status in status_statistics %}
+
+        <div class="chart-item">
+
+            <div class="chart-label">
+
+                <span>{{ status[0] }}</span>
+
+                <strong>{{ status[1] }}</strong>
+
+            </div>
+
+            <div class="chart-track">
+
+                <div class="chart-bar status-{{ status[0]|lower }}"
+                     style="width: {{ (status[1] / total_registrations * 100) if total_registrations else 0 }}%;">
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<!-- Quick actions -->
+
+<div class="quick-actions">
+
+    <h3>Quick Actions</h3>
+
+    <a class="btn"
+       href="{{ url_for('students') }}">
+        + Add Student
+    </a>
+
+    <a class="btn"
+       href="{{ url_for('courses') }}">
+        + Add Course
+    </a>
+
+    <a class="btn"
+       href="{{ url_for('registrations') }}">
+        + Add Registration
+    </a>
+
+</div>
+
+{% endblock %}
