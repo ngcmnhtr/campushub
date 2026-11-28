@@ -160,9 +160,27 @@
 
 <!-- Search result count -->
 
-<p class="results-count">
-    Showing {{ registrations|length }} registration(s)
-</p>
+
+<div class="table-toolbar">
+
+    <p class="results-count">
+        Showing {{ registrations|length }} registration(s)
+    </p>
+
+    <a class="btn export-btn"
+       href="{{ url_for(
+           'export_registrations',
+           search=search,
+           semester=semester_filter,
+           status=status_filter
+       ) }}">
+
+        ↓ Export CSV
+
+    </a>
+
+</div>
+
 
 
 <!-- Registration results table -->
