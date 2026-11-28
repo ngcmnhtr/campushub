@@ -4,6 +4,10 @@
 import os
 import re
 import secrets
+import csv
+import io
+from datetime import date
+from flask import Response
 from pathlib import Path
 
 import psycopg
@@ -420,6 +424,93 @@ def registrations():
         status_filter=status_filter,
     )
 
+
+# Export registration records to CSV
+@app.route("/registrations/export")
+def export_registrations():
+
+    search = request.args.get("search", "").strip()
+    semester_filter = request.args.get("semester", "").strip()
+    status_filter = request.args.get("status", "").strip()
+
+    conditions = []
+    params = []
+
+    # Apply student and course search
+    if search:
+        conditions.append(
+            "(s.full_name ILIKE %s "
+            "OR c.course_code ILIKE %s "
+            "OR c.course_title ILIKE %s)"
+        )
+
+        search_value = f"%{search}%"
+
+        params.extend([
+            search_value,
+            search_value,
+            search_value
+        ])
+
+    # Apply semester filter
+    if semester_filter:
+        conditions.append("r.semester = %s")
+        params.append(semester_filter)
+
+    # Apply status filter
+    if status_filter in STATUSES:
+        conditions.append("r.status = %s")
+        params.append(status_filter)
+
+    query = REGISTRATION_SELECT
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    query += " ORDER BY r.registration_id"
+
+    rows = read_rows(query, params)
+
+    # Create a CSV file in memory
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # Write column headers
+    writer.writerow([
+        "Registration ID",
+        "Student Name",
+        "Course Code",
+        "Course Title",
+        "Semester",
+        "Status",
+        "Registered On"
+    ])
+
+    # Protect against spreadsheet formula injection
+    def safe_cell(value):
+        if isinstance(value, str):
+            if value.lstrip().startswith(
+                ("=", "+", "-", "@")
+            ) or value.startswith(("\t", "\r", "\n")):
+                return "'" + value
+        return value
+
+    # Write registration records
+    for row in rows:
+        writer.writerow([
+            safe_cell(value) for value in row
+        ])
+
+    filename = f"campushub_registrations_{date.today()}.csv"
+
+    return Response(
+        output.getvalue().encode("utf-8-sig"),
+        content_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="{filename}"'
+        }
+    )
 
 # Edit a registration
 @app.route(

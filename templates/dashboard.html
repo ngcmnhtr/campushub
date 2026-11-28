@@ -143,7 +143,56 @@
         }
 
     }
+    /* Native progress bar styling */
 
+    .enrollment-progress {
+        appearance: none;
+        -webkit-appearance: none;
+        display: block;
+        width: 100%;
+        height: 13px;
+        border: none;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #e2e8f0;
+        --bar-color: #2563eb;
+    }
+
+    .enrollment-progress::-webkit-progress-bar {
+        background: #e2e8f0;
+        border-radius: 10px;
+    }
+
+    .enrollment-progress::-webkit-progress-value {
+        background: var(--bar-color);
+        border-radius: 10px;
+    }
+
+    .enrollment-progress::-moz-progress-bar {
+        background: var(--bar-color);
+        border-radius: 10px;
+    }
+
+    .progress-registered {
+        --bar-color: #2563eb;
+    }
+
+    .progress-pending {
+        --bar-color: #d97706;
+    }
+
+    .progress-completed {
+        --bar-color: #16a34a;
+    }
+
+    .progress-cancelled {
+        --bar-color: #dc2626;
+    }
+
+    .progress-dropped {
+        --bar-color: #64748b;
+    }
+    
 </style>
 
 <h2>Dashboard Overview</h2>
@@ -218,9 +267,11 @@
 
             <div class="chart-track">
 
-                <div class="chart-bar"
-                     style="width: {{ (course[1] / max_enrollment * 100) if max_enrollment else 0 }}%;">
-                </div>
+            <progress
+                class="enrollment-progress"
+                value="{{ course[1] }}"
+                max="{{ max_enrollment or 1 }}">
+            </progress>
 
             </div>
 
@@ -258,9 +309,11 @@
 
             <div class="chart-track">
 
-                <div class="chart-bar status-{{ status[0]|lower }}"
-                     style="width: {{ (status[1] / total_registrations * 100) if total_registrations else 0 }}%;">
-                </div>
+            <progress
+                class="enrollment-progress progress-{{ status[0]|lower }}"
+                value="{{ status[1] }}"
+                max="{{ total_registrations or 1 }}">
+            </progress>
 
             </div>
 
