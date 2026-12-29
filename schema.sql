@@ -41,6 +41,13 @@ CREATE TABLE registrations (
     UNIQUE (student_id, course_id, semester)
 );
 
+-- Prevent duplicates that differ only by letter case
+CREATE UNIQUE INDEX students_email_lower_key
+    ON students (lower(email));
+
+CREATE UNIQUE INDEX registrations_semester_lower_key
+    ON registrations (student_id, course_id, lower(semester));
+
 -- Insert sample students
 INSERT INTO students (full_name, email, program) VALUES
 ('Jack Wilson', 'jack.wilson@example.com', 'Computer Science'),

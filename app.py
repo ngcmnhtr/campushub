@@ -150,8 +150,23 @@ def positive_id(name):
     return value
 
 
+def normalize_semester(value):
+    """Use one spelling per semester: ' winter  2026' -> 'Winter 2026'."""
+    return " ".join(word.capitalize() for word in value.split())
+
+
+def like_pattern(search):
+    """Build a contains pattern that treats %, _ and \\ as plain text."""
+    escaped = (
+        search.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
+    return f"%{escaped}%"
+
+
 def registration_fields():
-    semester = text_field("semester", 30)
+    semester = normalize_semester(text_field("semester", 30))
     status = text_field("status", 30)
 
     if status not in STATUSES:
@@ -236,7 +251,7 @@ def students():
     if request.method == "POST":
         try:
             full_name = text_field("full_name", 100)
-            email = text_field("email", 120)
+            email = text_field("email", 120).lower()
             program = text_field("program", 100)
 
             if not re.fullmatch(
@@ -361,7 +376,7 @@ def registrations():
             "OR c.course_title ILIKE %s)"
         )
 
-        search_value = f"%{search}%"
+        search_value = like_pattern(search)
 
         params.extend([
             search_value,
@@ -444,7 +459,7 @@ def export_registrations():
             "OR c.course_title ILIKE %s)"
         )
 
-        search_value = f"%{search}%"
+        search_value = like_pattern(search)
 
         params.extend([
             search_value,

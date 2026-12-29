@@ -214,6 +214,9 @@ or has the required permissions.
 Connect to campushub_db using the application user
 and execute schema.sql to initialize the database.
 
+If you created the database with an earlier version,
+execute migrations/001_case_insensitive_uniqueness.sql instead.
+
 ### 5. Configure Environment Variables
 
 Copy .env.example to .env.
