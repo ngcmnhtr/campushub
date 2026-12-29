@@ -1,30 +1,46 @@
 
 {% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+{% block description %}Browse the college course list.{% endblock %}
+{% block preview %}courses{% endblock %}
 {% block content %}
 
 <h2>Courses</h2>
 
 {% if is_admin %}
-<form method="POST">
+<form method="POST" class="card">
 
     <input type="hidden" name="csrf_token"
            value="{{ csrf_token() }}">
 
     <h3>Add New Course</h3>
 
-    <input type="text" id="course_code" name="course_code"
+    <div class="grid">
+
+    <div class="field">
+        <label for="course_code">Course Code</label>
+        <input type="text" id="course_code" name="course_code"
            maxlength="20" placeholder="Course Code"
-           required aria-label="Course Code">
+           required>
+    </div>
 
-    <input type="text" id="course_title" name="course_title"
+    <div class="field span-2">
+        <label for="course_title">Course Title</label>
+        <input type="text" id="course_title" name="course_title"
            maxlength="150" placeholder="Course Title"
-           required aria-label="Course Title">
+           required>
+    </div>
 
-    <button type="submit">Add Course</button>
+    </div>
+
+    <div class="actions form-actions">
+        <button type="submit">Add Course</button>
+    </div>
 
 </form>
 {% endif %}
 
+<div class="table-card">
 <table>
     <thead>
         <tr>
@@ -44,5 +60,6 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 
 {% endblock %}

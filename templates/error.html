@@ -1,13 +1,12 @@
-
 {% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
 
-<h2>Database unavailable</h2>
+<h2>{{ title }}</h2>
 
-<p>
-    The page could not be loaded.
-    Check PostgreSQL and the connection settings,
-    then retry.
-</p>
+<div class="card">
+    <p style="margin-top: 0">{{ message }}</p>
+    <a class="btn" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+</div>
 
 {% endblock %}

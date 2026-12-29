@@ -1,75 +1,52 @@
 
 {% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block description %}Enrollment totals and registration status at a glance.{% endblock %}
+{% block preview %}dashboard{% endblock %}
 {% block content %}
 
 <style>
 
     .dashboard-subtitle {
-        color: #64748b;
-        margin-top: -15px;
-        margin-bottom: 28px;
+        color: var(--gray-500);
+        margin: -15px 0 28px;
         font-size: 14px;
     }
 
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
+    .stats, .analytics {
+        align-items: stretch;
         margin-bottom: 28px;
     }
 
-    .stat-card {
-        background: white;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 24px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+    .stats .card, .analytics .card {
+        margin: 0;
     }
 
     .stat-icon {
         font-size: 27px;
-        margin-bottom: 14px;
+        margin: 0 0 14px -4px; /* emoji have built-in space on the left */
     }
 
     .stat-label {
-        color: #64748b;
+        color: var(--gray-500);
         font-size: 14px;
     }
 
     .stat-value {
         font-size: 38px;
         font-weight: 700;
-        color: #0f172a;
         margin: 8px 0;
     }
 
     .stat-description {
-        color: #64748b;
+        color: var(--gray-500);
         font-size: 12px;
     }
 
-    .analytics-grid {
-        display: grid;
-        grid-template-columns: 1.3fr 1fr;
-        gap: 20px;
-        margin-bottom: 28px;
-    }
-
-    .analytics-card {
-        background: white;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 24px;
-    }
-
-    .analytics-card h3 {
-        margin-bottom: 8px;
-    }
-
     .analytics-description {
-        color: #64748b;
+        color: var(--gray-500);
         font-size: 13px;
-        margin-bottom: 25px;
+        margin: -10px 0 25px;
     }
 
     .chart-item {
@@ -84,68 +61,8 @@
         font-size: 13px;
     }
 
-    .chart-track {
-        height: 13px;
-        border-radius: 10px;
-        background: #e2e8f0;
-        overflow: hidden;
-    }
-
-    .chart-bar {
-        height: 100%;
-        background: #2563eb;
-        border-radius: 10px;
-    }
-
-    .status-registered {
-        background: #2563eb;
-    }
-
-    .status-pending {
-        background: #d97706;
-    }
-
-    .status-completed {
-        background: #16a34a;
-    }
-
-    .status-cancelled {
-        background: #dc2626;
-    }
-
-    .status-dropped {
-        background: #64748b;
-    }
-
-    .quick-actions {
-        background: white;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 24px;
-    }
-
-    .quick-actions .btn {
-        margin: 5px 8px 5px 0;
-    }
-
-    @media (max-width: 1000px) {
-
-        .analytics-grid {
-            grid-template-columns: 1fr;
-        }
-
-    }
-
-    @media (max-width: 600px) {
-
-        .stats-grid {
-            grid-template-columns: 1fr;
-        }
-
-    }
-    /* Native progress bar styling */
-
     .enrollment-progress {
+        --bar-color: var(--primary);
         appearance: none;
         -webkit-appearance: none;
         display: block;
@@ -154,13 +71,11 @@
         border: none;
         border-radius: 10px;
         overflow: hidden;
-        background: #e2e8f0;
-        --bar-color: #2563eb;
+        background: var(--gray-200);
     }
 
     .enrollment-progress::-webkit-progress-bar {
-        background: #e2e8f0;
-        border-radius: 10px;
+        background: var(--gray-200);
     }
 
     .enrollment-progress::-webkit-progress-value {
@@ -171,10 +86,6 @@
     .enrollment-progress::-moz-progress-bar {
         background: var(--bar-color);
         border-radius: 10px;
-    }
-
-    .progress-registered {
-        --bar-color: #2563eb;
     }
 
     .progress-pending {
@@ -190,9 +101,15 @@
     }
 
     .progress-dropped {
-        --bar-color: #64748b;
+        --bar-color: var(--gray-500);
     }
-    
+
+    @media (max-width: 1000px) {
+        .analytics > .card {
+            grid-column: 1 / -1;
+        }
+    }
+
 </style>
 
 <h2>Dashboard Overview</h2>
@@ -204,9 +121,9 @@
 
 <!-- Summary cards -->
 
-<div class="stats-grid">
+<div class="grid stats">
 
-    <div class="stat-card">
+    <div class="card">
         <div class="stat-icon">👥</div>
         <div class="stat-label">Total Students</div>
         <div class="stat-value">
@@ -217,7 +134,7 @@
         </div>
     </div>
 
-    <div class="stat-card">
+    <div class="card">
         <div class="stat-icon">📚</div>
         <div class="stat-label">Total Courses</div>
         <div class="stat-value">
@@ -228,7 +145,7 @@
         </div>
     </div>
 
-    <div class="stat-card">
+    <div class="card">
         <div class="stat-icon">📋</div>
         <div class="stat-label">Total Registrations</div>
         <div class="stat-value">
@@ -243,11 +160,11 @@
 
 <!-- Analytics -->
 
-<div class="analytics-grid">
+<div class="grid analytics">
 
     <!-- Course enrollment chart -->
 
-    <div class="analytics-card">
+    <div class="card span-2">
 
         <h3>Course Enrollment</h3>
 
@@ -265,15 +182,11 @@
                 <strong>{{ course[1] }}</strong>
             </div>
 
-            <div class="chart-track">
-
             <progress
                 class="enrollment-progress"
                 value="{{ course[1] }}"
                 max="{{ max_enrollment or 1 }}">
             </progress>
-
-            </div>
 
         </div>
 
@@ -287,7 +200,7 @@
 
     <!-- Registration status chart -->
 
-    <div class="analytics-card">
+    <div class="card">
 
         <h3>Registration Status</h3>
 
@@ -307,15 +220,11 @@
 
             </div>
 
-            <div class="chart-track">
-
             <progress
                 class="enrollment-progress progress-{{ status[0]|lower }}"
                 value="{{ status[1] }}"
                 max="{{ total_registrations or 1 }}">
             </progress>
-
-            </div>
 
         </div>
 
@@ -328,9 +237,11 @@
 {% if is_admin %}
 <!-- Quick actions -->
 
-<div class="quick-actions">
+<div class="card">
 
     <h3>Quick Actions</h3>
+
+    <div class="actions">
 
     <a class="btn"
        href="{{ url_for('students') }}">
@@ -346,6 +257,8 @@
        href="{{ url_for('registrations') }}">
         + Add Registration
     </a>
+
+    </div>
 
 </div>
 {% endif %}

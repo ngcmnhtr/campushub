@@ -17,6 +17,7 @@ from flask import (
     Flask, abort, flash, g, redirect, render_template,
     request, session, url_for,
 )
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 # Load configuration
@@ -178,7 +179,20 @@ def database_read_error(error):
     app.logger.error(
         "Database read failed: %s", type(error).__name__
     )
-    return render_template("error.html"), 503
+    return render_template(
+        "error.html",
+        title="Database Unavailable",
+        message="The page could not be loaded. Check PostgreSQL "
+                "and the connection settings, then retry.",
+    ), 503
+
+
+@app.errorhandler(HTTPException)
+def http_error(error):
+    """Show errors such as 403 and 404 in the CampusHub layout."""
+    return render_template(
+        "error.html", title=error.name, message=error.description
+    ), error.code
 
 
 def text_field(name, limit):

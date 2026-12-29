@@ -1,5 +1,8 @@
 
 {% extends "base.html" %}
+{% block title %}Registrations{% endblock %}
+{% block description %}Search, filter and export course registrations.{% endblock %}
+{% block preview %}registrations{% endblock %}
 {% block content %}
 
 <h2>Registrations</h2>
@@ -7,14 +10,18 @@
 {% if is_admin %}
 <!-- Add registration form -->
 
-<form method="POST">
+<form method="POST" class="card">
 
     <input type="hidden" name="csrf_token"
            value="{{ csrf_token() }}">
 
     <h3>Add New Registration</h3>
 
-    <select name="student_id" aria-label="Student" required>
+    <div class="grid">
+
+    <div class="field">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
 
         <option value="">Select Student</option>
 
@@ -27,8 +34,11 @@
         {% endfor %}
 
     </select>
+    </div>
 
-    <select name="course_id" aria-label="Course" required>
+    <div class="field span-2">
+        <label for="course_id">Course</label>
+        <select id="course_id" name="course_id" required>
 
         <option value="">Select Course</option>
 
@@ -41,16 +51,21 @@
         {% endfor %}
 
     </select>
+    </div>
 
-    <input type="text"
-           name="semester"
+    <div class="field">
+        <label for="semester">Semester</label>
+        <input type="text"
+           id="semester" name="semester"
            maxlength="30"
            placeholder="Semester"
-           aria-label="Semester"
            value="Winter 2026"
            required>
+    </div>
 
-    <select name="status" aria-label="Status" required>
+    <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" required>
 
         {% for status in statuses %}
 
@@ -61,10 +76,13 @@
         {% endfor %}
 
     </select>
+    </div>
 
     <button type="submit">
         + Add Registration
     </button>
+
+    </div>
 
 </form>
 {% endif %}
@@ -76,9 +94,11 @@
 
 <form method="GET"
       action="{{ url_for('registrations') }}"
-      class="filter-panel">
+      class="card">
 
-    <div class="filter-group">
+    <div class="grid">
+
+    <div class="field">
 
         <label for="search">Search</label>
 
@@ -90,7 +110,7 @@
 
     </div>
 
-    <div class="filter-group">
+    <div class="field">
 
         <label for="semester-filter">Semester</label>
 
@@ -117,7 +137,7 @@
 
     </div>
 
-    <div class="filter-group">
+    <div class="field">
 
         <label for="status-filter">Status</label>
 
@@ -144,7 +164,9 @@
 
     </div>
 
-    <div class="filter-actions">
+    </div>
+
+    <div class="actions form-actions">
 
         <button type="submit">
             Search
@@ -187,6 +209,7 @@
 
 <!-- Registration results table -->
 
+<div class="table-card">
 <table>
 
     <thead>
@@ -213,14 +236,14 @@
 
             <td>{{ registration[0] }}</td>
 
-            <td>{{ registration[1] }}</td>
+            <td class="nowrap">{{ registration[1] }}</td>
 
             <td>
                 {{ registration[2] }} -
                 {{ registration[3] }}
             </td>
 
-            <td>{{ registration[4] }}</td>
+            <td class="nowrap">{{ registration[4] }}</td>
 
             <td>
                 <span class="status-badge badge-{{ registration[5]|lower }}">
@@ -228,7 +251,7 @@
                 </span>
             </td>
 
-            <td>{{ registration[6] }}</td>
+            <td class="nowrap">{{ registration[6] }}</td>
 
             {% if is_admin %}
             <td>
@@ -241,8 +264,7 @@
                     </a>
 
                     <form method="POST"
-                          action="{{ url_for('delete_registration', registration_id=registration[0]) }}"
-                          class="inline-delete">
+                          action="{{ url_for('delete_registration', registration_id=registration[0]) }}">
 
                         <input type="hidden"
                                name="csrf_token"
@@ -277,5 +299,6 @@
     </tbody>
 
 </table>
+</div>
 
 {% endblock %}

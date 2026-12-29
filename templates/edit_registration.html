@@ -1,5 +1,8 @@
 
 {% extends "base.html" %}
+{% block title %}Edit Registration{% endblock %}
+{% block description %}Update the semester or status of a registration.{% endblock %}
+{% block preview %}edit-registration{% endblock %}
 {% block content %}
 
 <h2>Edit Registration</h2>
@@ -16,19 +19,22 @@
         {{ registration[2] }} - {{ registration[3] }}
     </p>
 
-    <form method="POST">
+    <form method="POST" class="card">
 
         <input type="hidden" name="csrf_token"
                value="{{ csrf_token() }}">
 
-        <label for="semester">Semester:</label>
+        <div class="grid">
 
+        <div class="field">
+        <label for="semester">Semester</label>
         <input type="text" id="semester" name="semester"
                maxlength="30"
                value="{{ registration[4] }}" required>
+    </div>
 
-        <label for="status">Status:</label>
-
+        <div class="field">
+        <label for="status">Status</label>
         <select id="status" name="status" required>
 
             {% for status in statuses %}
@@ -43,13 +49,18 @@
             {% endfor %}
 
         </select>
+    </div>
 
+        </div>
+
+        <div class="actions form-actions">
         <button type="submit">Update Registration</button>
 
-        <a class="btn"
+        <a class="btn secondary-btn"
            href="{{ url_for('registrations') }}">
             Cancel
         </a>
+        </div>
 
     </form>
 
