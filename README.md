@@ -50,10 +50,11 @@ practical business information system development.
 
 ### Dynamic Dashboard
 
-- Display total students, courses, and registrations.
-- Visualize course enrollment statistics.
-- Analyze registration status distribution.
-- Retrieve statistics dynamically from PostgreSQL.
+- Show how many registrations need a decision.
+- List the oldest pending registrations, with a review link for admins.
+- Total registrations by status, linked to the filtered list.
+- Compare courses by status in a course ledger.
+- Retrieve every figure from PostgreSQL on each visit.
 
 ### Search and Filtering
 
@@ -98,7 +99,17 @@ practical business information system development.
 
 ## System Architecture
 
-![System Architecture](docs/architecture.png)
+```mermaid
+flowchart TB
+    browser["Presentation layer<br/>Web browser<br/>127.0.0.1:5000"]
+    flask["Application layer<br/>Python + Flask + Jinja"]
+    psycopg["Database adapter<br/>Psycopg 3"]
+    db[("Data layer<br/>PostgreSQL: campushub_db<br/>students, courses,<br/>registrations, users")]
+
+    browser <-->|"HTTP GET / POST"| flask
+    flask <-->|"SQL + parameters"| psycopg
+    psycopg <-->|"TCP | localhost:4314"| db
+```
 
 The application follows a three-layer architecture:
 
@@ -111,10 +122,43 @@ and the database.
 
 ## Database Design
 
-![Entity Relationship Diagram](docs/erd.png)
+```mermaid
+erDiagram
+    students ||--o{ registrations : has
+    courses ||--o{ registrations : has
 
-A separate users table, not shown in the diagram, stores login
-accounts. The registration data has three main entities:
+    students {
+        serial student_id PK
+        varchar full_name
+        varchar email UK
+        varchar program
+    }
+    courses {
+        serial course_id PK
+        varchar course_code UK
+        varchar course_title
+    }
+    registrations {
+        serial registration_id PK
+        integer student_id FK
+        integer course_id FK
+        varchar semester
+        varchar status
+        date registered_on
+    }
+    users {
+        serial user_id PK
+        varchar username UK
+        text password_hash
+        varchar role
+    }
+```
+
+PK marks a primary key, FK a foreign key, and UK a unique value.
+A student can register for a course only once per semester.
+
+The users table stores login accounts and is not linked to the
+other tables. The registration data has three main entities:
 
 | Entity | Description |
 |---|---|
@@ -307,7 +351,7 @@ academic reference laboratory with AI-assisted development:
 - Dynamic management dashboard
 - SQL enrollment analytics
 - Registration search and filtering
-- Colored registration statuses
+- Registration status markers
 - Filtered CSV export
 - Portfolio documentation
 
