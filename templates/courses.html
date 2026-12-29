@@ -4,6 +4,7 @@
 
 <h2>Courses</h2>
 
+{% if is_admin %}
 <form method="POST">
 
     <input type="hidden" name="csrf_token"
@@ -22,6 +23,7 @@
     <button type="submit">Add Course</button>
 
 </form>
+{% endif %}
 
 <table>
     <thead>

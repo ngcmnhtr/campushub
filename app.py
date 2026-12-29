@@ -10,12 +10,14 @@ from datetime import date
 from flask import Response
 from pathlib import Path
 
+import click
 import psycopg
 from dotenv import load_dotenv
 from flask import (
-    Flask, abort, flash, redirect, render_template,
+    Flask, abort, flash, g, redirect, render_template,
     request, session, url_for,
 )
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # Load configuration
 load_dotenv(Path(__file__).with_name(".env"))
@@ -43,6 +45,18 @@ STATUSES = (
     "Cancelled", "Dropped"
 )
 
+ROLES = ("admin", "viewer")
+MIN_PASSWORD_LENGTH = 12
+
+# Pages that work without signing in
+PUBLIC_ENDPOINTS = {"login", "static"}
+
+# Pages that only admins may open; other POST requests also need an admin
+ADMIN_ENDPOINTS = {"edit_registration", "delete_registration"}
+
+# Checked for unknown usernames so both failures take similar time
+DUMMY_HASH = generate_password_hash(secrets.token_urlsafe(32))
+
 
 def get_connection():
     """Open a PostgreSQL connection."""
@@ -58,7 +72,13 @@ def csrf_token():
 
 @app.context_processor
 def template_helpers():
-    return {"csrf_token": csrf_token, "statuses": STATUSES}
+    user = g.get("user")
+    return {
+        "csrf_token": csrf_token,
+        "statuses": STATUSES,
+        "current_user": user,
+        "is_admin": bool(user and user["role"] == "admin"),
+    }
 
 
 @app.before_request
@@ -72,6 +92,42 @@ def protect_forms():
             expected.encode("utf-8"), supplied.encode("utf-8")
         ):
             abort(400, description="Invalid form token. Reload the page.")
+
+
+@app.before_request
+def require_login():
+    """Require an account for every page and an admin for every change."""
+    g.user = None
+
+    if request.endpoint == "static":
+        return None
+
+    # Read the account each time so removed users lose access immediately
+    if "user_id" in session:
+        rows = read_rows(
+            "SELECT user_id, username, role FROM users WHERE user_id = %s",
+            (session["user_id"],)
+        )
+        if rows:
+            g.user = dict(zip(("user_id", "username", "role"), rows[0]))
+
+    if request.endpoint in PUBLIC_ENDPOINTS:
+        return None
+
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    changes_data = (
+        request.method == "POST" and request.endpoint != "logout"
+    )
+
+    if (
+        (changes_data or request.endpoint in ADMIN_ENDPOINTS)
+        and g.user["role"] != "admin"
+    ):
+        abort(403, description="Your account has read-only access.")
+
+    return None
 
 
 def read_rows(query, params=()):
@@ -174,6 +230,78 @@ def registration_fields():
 
     return semester, status
 
+
+
+# Sign in
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if g.user:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip().lower()
+        password = request.form.get("password", "")
+
+        rows = read_rows(
+            "SELECT user_id, password_hash FROM users WHERE username = %s",
+            (username,)
+        )
+        user_id, password_hash = rows[0] if rows else (None, DUMMY_HASH)
+
+        if check_password_hash(password_hash, password) and user_id:
+            # Start a fresh session, including a new form token
+            session.clear()
+            session["user_id"] = user_id
+            return redirect(url_for("dashboard"))
+
+        flash("Incorrect username or password.", "error")
+        return redirect(url_for("login"))
+
+    return render_template("login.html")
+
+
+# Sign out
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+# Create accounts from the command line; there is no public sign-up page
+@app.cli.command("create-user")
+@click.argument("username")
+@click.option(
+    "--role", type=click.Choice(ROLES), default="viewer", show_default=True
+)
+@click.password_option()
+def create_user(username, role, password):
+    """Create a login account and prompt for its password."""
+    username = username.strip().lower()
+
+    if not 1 <= len(username) <= 50:
+        raise click.ClickException("Username must have 1 to 50 characters.")
+
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise click.ClickException(
+            f"Password must have at least {MIN_PASSWORD_LENGTH} characters."
+        )
+
+    try:
+        with get_connection() as conn:
+            conn.execute(
+                "INSERT INTO users (username, password_hash, role) "
+                "VALUES (%s, %s, %s)",
+                (username, generate_password_hash(password), role),
+            )
+    except psycopg.errors.UniqueViolation:
+        raise click.ClickException("That username already exists.") from None
+    except psycopg.errors.UndefinedTable:
+        raise click.ClickException(
+            "Run migrations/002_add_users.sql first."
+        ) from None
+
+    click.echo(f"Created {role} account: {username}")
 
 
 @app.route("/")

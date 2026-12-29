@@ -41,6 +41,16 @@ CREATE TABLE registrations (
     UNIQUE (student_id, course_id, semester)
 );
 
+-- Create login accounts table (passwords are stored only as hashes)
+CREATE TABLE users (
+    user_id SERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL
+        CHECK (username <> '' AND username = lower(btrim(username))),
+    password_hash TEXT NOT NULL,
+    role VARCHAR(20) NOT NULL
+        CHECK (role IN ('admin', 'viewer'))
+);
+
 -- Prevent duplicates that differ only by letter case
 CREATE UNIQUE INDEX students_email_lower_key
     ON students (lower(email));

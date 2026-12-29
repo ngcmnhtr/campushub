@@ -406,6 +406,45 @@
             color: #64748b;
         }
 
+        /* Signed-in account and login form */
+
+        .topbar {
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .environment {
+            margin-left: auto;
+        }
+
+        .account {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0;
+            padding: 0;
+            border: none;
+            box-shadow: none;
+            font-size: 13px;
+        }
+
+        .login-form {
+            max-width: 380px;
+            margin: 40px auto;
+        }
+
+        .login-form label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .login-form input,
+        .login-form button {
+            width: 100%;
+            margin: 6px 0 16px;
+        }
+
     </style>
 
     <script>
@@ -432,10 +471,24 @@
         <div class="environment">
             Development Environment
         </div>
+
+        {% if current_user %}
+        <form method="POST" action="{{ url_for('logout') }}"
+              class="account">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <span>
+                {{ current_user.username }}
+                ({{ 'Admin' if is_admin else 'Read-only' }})
+            </span>
+            <button class="secondary-btn" type="submit">Sign Out</button>
+        </form>
+        {% endif %}
     </header>
 
     <div class="layout">
 
+        {% if current_user %}
         <aside class="sidebar">
 
             <div class="sidebar-label">
@@ -470,6 +523,7 @@
             </div>
 
         </aside>
+        {% endif %}
 
         <main>
 

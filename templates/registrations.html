@@ -4,6 +4,7 @@
 
 <h2>Registrations</h2>
 
+{% if is_admin %}
 <!-- Add registration form -->
 
 <form method="POST">
@@ -66,6 +67,7 @@
     </button>
 
 </form>
+{% endif %}
 
 
 <!-- Search and filter panel -->
@@ -196,7 +198,9 @@
             <th>Semester</th>
             <th>Status</th>
             <th>Registered On</th>
+            {% if is_admin %}
             <th>Actions</th>
+            {% endif %}
         </tr>
 
     </thead>
@@ -226,6 +230,7 @@
 
             <td>{{ registration[6] }}</td>
 
+            {% if is_admin %}
             <td>
 
                 <div class="actions">
@@ -254,13 +259,14 @@
                 </div>
 
             </td>
+            {% endif %}
 
         </tr>
 
         {% else %}
 
         <tr>
-            <td colspan="7" class="empty-state">
+            <td colspan="{{ 7 if is_admin else 6 }}" class="empty-state">
                 No matching registrations found.
                 Try changing your search or filters.
             </td>

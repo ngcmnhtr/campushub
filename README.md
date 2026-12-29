@@ -72,6 +72,8 @@ practical business information system development.
 
 ### Security and Data Integrity
 
+- Login required, with admin and read-only roles.
+- Passwords stored as salted hashes.
 - Environment-based database configuration.
 - Parameterized SQL queries.
 - CSRF protection for form submissions.
@@ -111,7 +113,8 @@ and the database.
 
 ![Entity Relationship Diagram](docs/erd.png)
 
-The database contains three main entities:
+A separate users table, not shown in the diagram, stores login
+accounts. The registration data has three main entities:
 
 | Entity | Description |
 |---|---|
@@ -215,7 +218,8 @@ Connect to campushub_db using the application user
 and execute schema.sql to initialize the database.
 
 If you created the database with an earlier version,
-execute migrations/001_case_insensitive_uniqueness.sql instead.
+execute the files in the migrations folder instead, in
+number order, skipping any you have already run.
 
 ### 5. Configure Environment Variables
 
@@ -245,7 +249,22 @@ Never commit the .env file to version control.
 python test_connection.py
 ```
 
-### 7. Run the Application
+### 7. Create Login Accounts
+
+Each command prompts for a password of at least 12 characters.
+
+```cmd
+python -m flask --app app create-user your_admin_name --role admin
+python -m flask --app app create-user your_viewer_name --role viewer
+```
+
+Admins can add, edit, and delete records. Viewers can only
+browse, search, and export them.
+
+To reset a forgotten password, delete the account's row from the
+users table and create the account again.
+
+### 8. Run the Application
 
 ```cmd
 python app.py
@@ -294,8 +313,7 @@ academic reference laboratory with AI-assisted development:
 
 ## Future Improvements
 
-- User authentication and authorization
-- Role-based access control
+- Login rate limiting
 - Student and course editing
 - Pagination for large datasets
 - Automated integration testing
