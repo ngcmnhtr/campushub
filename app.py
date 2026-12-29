@@ -46,6 +46,13 @@ STATUSES = (
     "Cancelled", "Dropped"
 )
 
+# Display order on the dashboard: what needs a decision comes first
+STATUS_ORDER = (
+    "Pending", "Registered", "Completed",
+    "Cancelled", "Dropped"
+)
+PENDING_LIMIT = 5
+
 ROLES = ("admin", "viewer")
 MIN_PASSWORD_LENGTH = 12
 
@@ -69,6 +76,13 @@ def csrf_token():
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_urlsafe(32)
     return session["csrf_token"]
+
+
+@app.template_filter("short_date")
+def short_date(value):
+    """Show 'Dec 21', adding the year when it is not the current one."""
+    text = f"{value:%b} {value.day}"
+    return text if value.year == date.today().year else f"{text}, {value.year}"
 
 
 @app.context_processor
@@ -326,64 +340,67 @@ def home():
 @app.route("/dashboard")
 def dashboard():
 
-    # Count all students
-    total_students = read_rows(
-        "SELECT COUNT(*) FROM students"
-    )[0][0]
+    total_students = read_rows("SELECT COUNT(*) FROM students")[0][0]
 
-    # Count all courses
-    total_courses = read_rows(
-        "SELECT COUNT(*) FROM courses"
-    )[0][0]
-
-    # Count all registrations
-    total_registrations = read_rows(
-        "SELECT COUNT(*) FROM registrations"
-    )[0][0]
-
-    # Count registrations for each course
-    course_statistics = read_rows("""
-        SELECT
-            c.course_title,
-            COUNT(r.registration_id)
-        FROM courses c
-        LEFT JOIN registrations r
-            ON c.course_id = r.course_id
-        GROUP BY c.course_id, c.course_title
-        ORDER BY COUNT(r.registration_id) DESC,
-                 c.course_title
-    """)
-
-    # Count registrations by status
-    status_rows = read_rows("""
-        SELECT status, COUNT(*)
-        FROM registrations
-        GROUP BY status
-    """)
-
-    status_counts = dict(status_rows)
-
-    status_statistics = [
-        (status, status_counts.get(status, 0))
-        for status in STATUSES
+    # Registrations waiting for a decision, oldest first
+    pending = [
+        dict(zip(("id", "student", "code", "title", "registered_on"), row))
+        for row in read_rows(
+            "SELECT r.registration_id, s.full_name, "
+            "c.course_code, c.course_title, r.registered_on "
+            "FROM registrations r "
+            "JOIN students s ON r.student_id = s.student_id "
+            "JOIN courses c ON r.course_id = c.course_id "
+            "WHERE r.status = 'Pending' "
+            "ORDER BY r.registered_on, r.registration_id LIMIT %s",
+            (PENDING_LIMIT,)
+        )
     ]
 
-    # Find the largest course enrollment
-    max_enrollment = max(
-        (row[1] for row in course_statistics),
-        default=0
+    # Count registrations by course and status; every total comes from here
+    rows = read_rows("""
+        SELECT c.course_id, c.course_code, c.course_title,
+               r.status, COUNT(r.registration_id)
+        FROM courses c
+        LEFT JOIN registrations r ON c.course_id = r.course_id
+        GROUP BY c.course_id, c.course_code, c.course_title, r.status
+    """)
+
+    courses_by_id = {}
+    totals = dict.fromkeys(STATUS_ORDER, 0)
+
+    for course_id, code, title, status, count in rows:
+        course = courses_by_id.setdefault(course_id, {
+            "code": code,
+            "title": title,
+            "by_status": dict.fromkeys(STATUS_ORDER, 0),
+        })
+        # A course without registrations has no status
+        if status:
+            course["by_status"][status] = count
+            totals[status] += count
+
+    for course in courses_by_id.values():
+        course["counts"] = list(course["by_status"].items())
+        course["total"] = sum(course["by_status"].values())
+
+    ledger = sorted(
+        courses_by_id.values(),
+        key=lambda course: (-course["total"], course["title"])
     )
 
     return render_template(
         "dashboard.html",
         total_students=total_students,
-        total_courses=total_courses,
-        total_registrations=total_registrations,
-        course_statistics=course_statistics,
-        status_statistics=status_statistics,
-        max_enrollment=max_enrollment
+        total_registrations=sum(totals.values()),
+        pending=pending,
+        pending_count=totals["Pending"],
+        status_totals=list(totals.items()),
+        ledger=ledger,
+        largest_course=max(
+            (course["total"] for course in ledger), default=0
+        ) or 1,
     )
-
 
 
 # Students page
@@ -411,7 +428,7 @@ def students():
                 "INSERT INTO students (full_name, email, program) "
                 "VALUES (%s, %s, %s)",
                 (full_name, email, program),
-                "Student added successfully.",
+                "Student added",
             )
 
         return redirect(url_for("students"))
@@ -447,7 +464,7 @@ def courses():
                 "INSERT INTO courses "
                 "(course_code, course_title) VALUES (%s, %s)",
                 (course_code, course_title),
-                "Course added successfully.",
+                "Course added",
             )
 
         return redirect(url_for("courses"))
@@ -492,7 +509,7 @@ def registrations():
                 "(student_id, course_id, semester, status) "
                 "VALUES (%s, %s, %s, %s)",
                 (student_id, course_id, semester, status),
-                "Registration added successfully.",
+                "Registration added",
             )
 
         return redirect(url_for("registrations"))
@@ -694,7 +711,7 @@ def edit_registration(registration_id):
             "UPDATE registrations SET semester = %s, status = %s "
             "WHERE registration_id = %s",
             (semester, status, registration_id),
-            "Registration updated successfully.",
+            "Registration updated",
         )
 
         return redirect(url_for("registrations"))
@@ -723,7 +740,7 @@ def delete_registration(registration_id):
     save_change(
         "DELETE FROM registrations WHERE registration_id = %s",
         (registration_id,),
-        "Registration deleted successfully.",
+        "Registration deleted",
     )
 
     return redirect(url_for("registrations"))

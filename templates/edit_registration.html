@@ -1,73 +1,49 @@
-
 {% extends "base.html" %}
-{% block title %}Edit Registration{% endblock %}
+{% block title %}Edit registration{% endblock %}
 {% block description %}Update the semester or status of a registration.{% endblock %}
 {% block preview %}edit-registration{% endblock %}
 {% block content %}
 
-<h2>Edit Registration</h2>
+<header class="head">
+    <div>
+        <h1>Edit registration</h1>
+        <p class="sub">Registered on {{ registration[6]|short_date }}</p>
+    </div>
+</header>
 
-{% if registration %}
+<form method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <p>
-        <strong>Student:</strong>
-        {{ registration[1] }}
+    <h2>{{ registration[1] }}</h2>
+
+    <p class="course">
+        <span class="tag">{{ registration[2] }}</span>
+        {{ registration[3] }}
     </p>
 
-    <p>
-        <strong>Course:</strong>
-        {{ registration[2] }} - {{ registration[3] }}
-    </p>
-
-    <form method="POST" class="card">
-
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token() }}">
-
-        <div class="grid">
-
+    <div class="grid form-actions">
         <div class="field">
-        <label for="semester">Semester</label>
-        <input type="text" id="semester" name="semester"
-               maxlength="30"
-               value="{{ registration[4] }}" required>
-    </div>
-
-        <div class="field">
-        <label for="status">Status</label>
-        <select id="status" name="status" required>
-
-            {% for status in statuses %}
-
-            <option value="{{ status }}"
-                {% if registration[5] == status %}
-                    selected
-                {% endif %}>
-                {{ status }}
-            </option>
-
-            {% endfor %}
-
-        </select>
-    </div>
-
+            <label for="semester">Semester</label>
+            <input type="text" id="semester" name="semester" maxlength="30"
+                   value="{{ registration[4] }}" required>
         </div>
 
-        <div class="actions form-actions">
-        <button type="submit">Update Registration</button>
-
-        <a class="btn secondary-btn"
-           href="{{ url_for('registrations') }}">
-            Cancel
-        </a>
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status" required>
+                {% for status in statuses %}
+                <option value="{{ status }}" {% if registration[5] == status %}selected{% endif %}>
+                    {{ status }}
+                </option>
+                {% endfor %}
+            </select>
         </div>
+    </div>
 
-    </form>
-
-{% else %}
-
-    <p>Registration not found.</p>
-
-{% endif %}
+    <div class="actions form-actions">
+        <button type="submit">Update registration</button>
+        <a class="btn quiet" href="{{ url_for('registrations') }}">Cancel</a>
+    </div>
+</form>
 
 {% endblock %}

@@ -1,266 +1,151 @@
-
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
-{% block description %}Enrollment totals and registration status at a glance.{% endblock %}
+{% block description %}Pending registrations and enrollment by course.{% endblock %}
 {% block preview %}dashboard{% endblock %}
 {% block content %}
 
-<style>
-
-    .dashboard-subtitle {
-        color: var(--gray-500);
-        margin: -15px 0 28px;
-        font-size: 14px;
-    }
-
-    .stats, .analytics {
-        align-items: stretch;
-        margin-bottom: 28px;
-    }
-
-    .stats .card, .analytics .card {
-        margin: 0;
-    }
-
-    .stat-icon {
-        font-size: 27px;
-        margin: 0 0 14px -4px; /* emoji have built-in space on the left */
-    }
-
-    .stat-label {
-        color: var(--gray-500);
-        font-size: 14px;
-    }
-
-    .stat-value {
-        font-size: 38px;
-        font-weight: 700;
-        margin: 8px 0;
-    }
-
-    .stat-description {
-        color: var(--gray-500);
-        font-size: 12px;
-    }
-
-    .analytics-description {
-        color: var(--gray-500);
-        font-size: 13px;
-        margin: -10px 0 25px;
-    }
-
-    .chart-item {
-        margin-bottom: 22px;
-    }
-
-    .chart-label {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 9px;
-        font-size: 13px;
-    }
-
-    .enrollment-progress {
-        --bar-color: var(--primary);
-        appearance: none;
-        -webkit-appearance: none;
-        display: block;
-        width: 100%;
-        height: 13px;
-        border: none;
-        border-radius: 10px;
-        overflow: hidden;
-        background: var(--gray-200);
-    }
-
-    .enrollment-progress::-webkit-progress-bar {
-        background: var(--gray-200);
-    }
-
-    .enrollment-progress::-webkit-progress-value {
-        background: var(--bar-color);
-        border-radius: 10px;
-    }
-
-    .enrollment-progress::-moz-progress-bar {
-        background: var(--bar-color);
-        border-radius: 10px;
-    }
-
-    .progress-pending {
-        --bar-color: #d97706;
-    }
-
-    .progress-completed {
-        --bar-color: #16a34a;
-    }
-
-    .progress-cancelled {
-        --bar-color: #dc2626;
-    }
-
-    .progress-dropped {
-        --bar-color: var(--gray-500);
-    }
-
-    @media (max-width: 1000px) {
-        .analytics > .card {
-            grid-column: 1 / -1;
-        }
-    }
-
-</style>
-
-<h2>Dashboard Overview</h2>
-
-<p class="dashboard-subtitle">
-    Welcome to CampusHub.
-    Monitor and manage college registration activity.
-</p>
-
-<!-- Summary cards -->
-
-<div class="grid stats">
-
-    <div class="card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-label">Total Students</div>
-        <div class="stat-value">
-            {{ total_students }}
-        </div>
-        <div class="stat-description">
-            Students in the database
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="stat-icon">📚</div>
-        <div class="stat-label">Total Courses</div>
-        <div class="stat-value">
-            {{ total_courses }}
-        </div>
-        <div class="stat-description">
-            Available college courses
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="stat-icon">📋</div>
-        <div class="stat-label">Total Registrations</div>
-        <div class="stat-value">
-            {{ total_registrations }}
-        </div>
-        <div class="stat-description">
-            All course registration records
-        </div>
-    </div>
-
-</div>
-
-<!-- Analytics -->
-
-<div class="grid analytics">
-
-    <!-- Course enrollment chart -->
-
-    <div class="card span-2">
-
-        <h3>Course Enrollment</h3>
-
-        <p class="analytics-description">
-            Number of registrations per course,
-            including all statuses
+<header class="head">
+    <div>
+        <h1>
+            {% if pending_count == 0 %}
+            No registrations need a decision
+            {% elif pending_count == 1 %}
+            1 registration needs a decision
+            {% else %}
+            {{ pending_count }} registrations need a decision
+            {% endif %}
+        </h1>
+        <p class="sub">
+            {{ total_students }} student{{ '' if total_students == 1 else 's' }}
+            and {{ ledger|length }} course{{ '' if ledger|length == 1 else 's' }} on record
+            {%- if pending %}, oldest pending since {{ pending[0].registered_on|short_date }}{% endif %}
         </p>
-
-        {% for course in course_statistics %}
-
-        <div class="chart-item">
-
-            <div class="chart-label">
-                <span>{{ course[0] }}</span>
-                <strong>{{ course[1] }}</strong>
-            </div>
-
-            <progress
-                class="enrollment-progress"
-                value="{{ course[1] }}"
-                max="{{ max_enrollment or 1 }}">
-            </progress>
-
-        </div>
-
-        {% else %}
-
-        <p>No courses available.</p>
-
-        {% endfor %}
-
     </div>
-
-    <!-- Registration status chart -->
-
-    <div class="card">
-
-        <h3>Registration Status</h3>
-
-        <p class="analytics-description">
-            Distribution of registration records
-        </p>
-
-        {% for status in status_statistics %}
-
-        <div class="chart-item">
-
-            <div class="chart-label">
-
-                <span>{{ status[0] }}</span>
-
-                <strong>{{ status[1] }}</strong>
-
-            </div>
-
-            <progress
-                class="enrollment-progress progress-{{ status[0]|lower }}"
-                value="{{ status[1] }}"
-                max="{{ total_registrations or 1 }}">
-            </progress>
-
-        </div>
-
-        {% endfor %}
-
-    </div>
-
-</div>
-
-{% if is_admin %}
-<!-- Quick actions -->
-
-<div class="card">
-
-    <h3>Quick Actions</h3>
 
     <div class="actions">
-
-    <a class="btn"
-       href="{{ url_for('students') }}">
-        + Add Student
-    </a>
-
-    <a class="btn"
-       href="{{ url_for('courses') }}">
-        + Add Course
-    </a>
-
-    <a class="btn"
-       href="{{ url_for('registrations') }}">
-        + Add Registration
-    </a>
-
+        <a class="btn quiet" href="{{ url_for('export_registrations') }}">Export CSV</a>
+        {% if is_admin %}
+        <a class="btn" href="{{ url_for('registrations') }}">Add registration</a>
+        {% endif %}
     </div>
+</header>
+
+<div class="grid">
+
+    <!-- Registrations waiting for a decision -->
+
+    <section class="card span-2 stack-early">
+        <h2>Pending, oldest first</h2>
+
+        {% if pending %}
+        <div class="scroll">
+            <table class="queue">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Registered on</th>
+                        {% if is_admin %}<th aria-label="Action"></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pending %}
+                    <tr>
+                        <td class="name">{{ item.student }}</td>
+                        <td>
+                            <span class="course">
+                                <span class="tag">{{ item.code }}</span>
+                                {{ item.title }}
+                            </span>
+                        </td>
+                        <td class="sub nowrap">{{ item.registered_on|short_date }}</td>
+                        {% if is_admin %}
+                        <td class="num">
+                            <a class="btn quiet"
+                               aria-label="Review {{ item.student }}, {{ item.title }}"
+                               href="{{ url_for('edit_registration', registration_id=item.id) }}">Review</a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pending_count > pending|length %}
+        <a class="more" href="{{ url_for('registrations', status='Pending') }}">
+            View all {{ pending_count }} pending
+        </a>
+        {% endif %}
+        {% else %}
+        <p class="empty-state">New pending registrations will appear here</p>
+        {% endif %}
+    </section>
+
+    <!-- Totals, also the colour key for the ledger -->
+
+    <section class="card status-list stack-early">
+        <h2>All registrations</h2>
+        <ul>
+            {% for status, count in status_totals %}
+            <li>
+                <a class="status" href="{{ url_for('registrations', status=status) }}">
+                    <i class="dot {{ status|lower }}"></i>{{ status }}
+                </a>
+                <span>{{ count }}</span>
+            </li>
+            {% endfor %}
+            <li class="total"><span>Total</span><span>{{ total_registrations }}</span></li>
+        </ul>
+    </section>
+
+    <!-- Every course with its status counts -->
+
+    <section class="card full">
+        <h2>Course ledger</h2>
+
+        {% if ledger %}
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Status mix</th>
+                        {% for status, count in status_totals %}
+                        <th class="num">{{ status }}</th>
+                        {% endfor %}
+                        <th class="num">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in ledger %}
+                    <tr>
+                        <td>
+                            <a class="course" href="{{ url_for('registrations', search=course.code) }}">
+                                <span class="tag">{{ course.code }}</span>
+                                {{ course.title }}
+                            </a>
+                        </td>
+                        <td class="mix-column">
+                            <div class="mix" style="width: {{ (100 * course.total / largest_course)|round(1) }}%">
+                                {% for status, count in course.counts if count %}
+                                <i class="{{ status|lower }}" style="flex: {{ count }}"></i>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% for status, count in course.counts %}
+                        <td class="num {{ 'zero' if not count else 'lead' if status == 'Pending' else '' }}">{{ count }}</td>
+                        {% endfor %}
+                        <td class="num total">{{ course.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No courses yet</p>
+        {% endif %}
+    </section>
 
 </div>
-{% endif %}
 
 {% endblock %}

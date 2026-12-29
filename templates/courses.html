@@ -1,65 +1,63 @@
-
 {% extends "base.html" %}
 {% block title %}Courses{% endblock %}
 {% block description %}Browse the college course list.{% endblock %}
 {% block preview %}courses{% endblock %}
 {% block content %}
 
-<h2>Courses</h2>
+<header class="head">
+    <div>
+        <h1>Courses</h1>
+        <p class="sub">{{ courses|length }} on record</p>
+    </div>
+</header>
 
 {% if is_admin %}
 <form method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <input type="hidden" name="csrf_token"
-           value="{{ csrf_token() }}">
-
-    <h3>Add New Course</h3>
+    <h2>Add course</h2>
 
     <div class="grid">
+        <div class="field">
+            <label for="course_code">Course code</label>
+            <input type="text" id="course_code" name="course_code" maxlength="20" required>
+        </div>
 
-    <div class="field">
-        <label for="course_code">Course Code</label>
-        <input type="text" id="course_code" name="course_code"
-           maxlength="20" placeholder="Course Code"
-           required>
-    </div>
-
-    <div class="field span-2">
-        <label for="course_title">Course Title</label>
-        <input type="text" id="course_title" name="course_title"
-           maxlength="150" placeholder="Course Title"
-           required>
-    </div>
-
+        <div class="field span-2">
+            <label for="course_title">Course title</label>
+            <input type="text" id="course_title" name="course_title" maxlength="150" required>
+        </div>
     </div>
 
     <div class="actions form-actions">
-        <button type="submit">Add Course</button>
+        <button type="submit">Add course</button>
     </div>
-
 </form>
 {% endif %}
 
-<div class="table-card">
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Course Code</th>
-            <th>Course Title</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        {% for course in courses %}
-        <tr>
-            <td>{{ course[0] }}</td>
-            <td>{{ course[1] }}</td>
-            <td>{{ course[2] }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-</div>
+<section class="card">
+    <div class="scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Course code</th>
+                    <th>Course title</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}
+                <tr>
+                    <td class="sub">{{ course[0] }}</td>
+                    <td><span class="tag">{{ course[1] }}</span></td>
+                    <td class="name">{{ course[2] }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="empty-state">No courses yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 
 {% endblock %}

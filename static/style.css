@@ -1,0 +1,672 @@
+:root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+
+    /* Every grey comes from this one blue-grey scale */
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-700: #334155;
+    --gray-900: #0f172a;
+
+    /* Shared edges: page, card content and column gap */
+    --edge: 32px;
+    --inset: 24px;
+    --gap: 20px;
+
+    --font: "Segoe UI", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    --fade: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* Keep the right edge still between short and long pages */
+html {
+    scrollbar-gutter: stable;
+}
+
+body {
+    margin: 0;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    font: 14px/20px var(--font);
+}
+
+h1, h2, p, ul {
+    margin: 0;
+    padding: 0;
+}
+
+h1 {
+    font-size: 28px;
+    line-height: 32px;
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+h2 {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+
+ul {
+    list-style: none;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.sub {
+    color: var(--gray-500);
+}
+
+/* Layout */
+
+.layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+main {
+    width: 100%;
+    max-width: 1600px;
+    padding: var(--edge);
+}
+
+/* Sidebar */
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 32px 16px 24px;
+    background: var(--gray-900);
+    color: var(--gray-300);
+}
+
+.brand {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+}
+
+.sidebar .brand {
+    margin-bottom: 32px;
+    padding: 0 12px;
+    color: white;
+}
+
+.sidebar nav {
+    display: grid;
+    gap: 4px;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.sidebar svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--gray-400);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sidebar nav a:hover {
+    color: white;
+}
+
+.sidebar nav a.active {
+    background: var(--gray-700);
+    color: white;
+}
+
+.sidebar nav a.active svg {
+    stroke: white;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding: 24px 12px 0;
+    font-size: 12px;
+}
+
+.account span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--gray-400);
+}
+
+.account button {
+    height: auto;
+    padding: 0;
+    background: none;
+    color: var(--gray-300);
+    font: inherit;
+}
+
+.account button:hover {
+    background: none;
+    color: white;
+}
+
+/* Page heading */
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.head .sub {
+    margin-top: 4px;
+}
+
+/* Cards and the three-column grid used on every page */
+
+.card {
+    min-width: 0;
+    margin-bottom: var(--gap);
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+}
+
+.card > h2 {
+    padding: 20px var(--inset) 16px;
+}
+
+form.card {
+    padding: 20px var(--inset) var(--inset);
+}
+
+form.card > h2 {
+    padding: 0 0 16px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+}
+
+.grid > .card {
+    margin-bottom: 0;
+}
+
+.span-2 {
+    grid-column: span 2;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+/* Forms */
+
+.field label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--gray-700);
+}
+
+input, select, button {
+    font-family: inherit;
+}
+
+input, select {
+    display: block;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    background: white;
+    color: var(--gray-900);
+    border: 1px solid var(--gray-500);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+/* Browsers indent dropdown text 4px more than text boxes */
+select {
+    padding: 0 8px;
+}
+
+input::placeholder {
+    color: var(--gray-500);
+    opacity: 1;
+}
+
+input:focus, select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+}
+
+/* Buttons */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-actions {
+    margin-top: var(--gap);
+}
+
+button, .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--primary);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+button:hover, .btn:hover {
+    background: var(--primary-dark);
+}
+
+.quiet {
+    background: var(--gray-200);
+    color: var(--gray-700);
+}
+
+.quiet:hover {
+    background: var(--gray-300);
+}
+
+td .btn, td button {
+    height: 32px;
+    padding: 0 12px;
+}
+
+td .quiet {
+    background: var(--gray-100);
+}
+
+td .danger {
+    background: none;
+    color: #b91c1c;
+}
+
+td .danger:hover {
+    background: #fee2e2;
+}
+
+/* The only motion: a short colour fade on hover */
+
+a, button, tbody tr {
+    transition: background-color var(--fade), color var(--fade);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    a, button, tbody tr {
+        transition: none;
+    }
+}
+
+/* Tables */
+
+.scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 8px;
+    border-top: 1px solid var(--gray-200);
+    text-align: left;
+}
+
+.scroll:first-child thead th {
+    border-top: 0;
+}
+
+th {
+    height: 36px;
+    padding-block: 0;
+    color: var(--gray-500);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+td {
+    height: 52px;
+}
+
+th:first-child, td:first-child {
+    padding-left: var(--inset);
+}
+
+th:last-child, td:last-child {
+    padding-right: var(--inset);
+}
+
+tbody tr:hover {
+    background: var(--gray-50);
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.name, .total {
+    font-weight: 600;
+}
+
+.zero {
+    color: var(--gray-500);
+}
+
+.lead {
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+td .actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+}
+
+.empty-state {
+    padding: 32px var(--inset);
+    border-top: 1px solid var(--gray-200);
+    color: var(--gray-500);
+}
+
+td.empty-state {
+    border-top: 1px solid var(--gray-200);
+}
+
+.more {
+    display: block;
+    padding: 16px var(--inset);
+    border-top: 1px solid var(--gray-200);
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.more:hover {
+    background: var(--gray-50);
+}
+
+.table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px var(--inset);
+}
+
+/* Course codes look like catalogue tags everywhere */
+
+.course {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+a.course:hover {
+    color: var(--primary-dark);
+}
+
+.tag {
+    display: inline-block;
+    padding: 0 8px;
+    background: white;
+    border: 1px solid var(--gray-300);
+    border-radius: 4px;
+    color: var(--gray-700);
+    font: 12px/20px var(--mono);
+    white-space: nowrap;
+}
+
+/* Statuses: blue is pending, greys are the rest, dropped is hollow */
+
+.pending { background: var(--primary); }
+.registered { background: var(--gray-700); }
+.completed { background: var(--gray-400); }
+.cancelled { background: var(--gray-300); }
+
+.dropped {
+    background: white;
+    box-shadow: inset 0 0 0 1px var(--gray-500);
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+}
+
+.mix {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+}
+
+.mix i {
+    border-radius: 2px;
+}
+
+.mix-column {
+    width: 27%;
+    min-width: 120px;
+}
+
+.status-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    margin: 0 var(--inset);
+    border-top: 1px solid var(--gray-200);
+    font-variant-numeric: tabular-nums;
+}
+
+.status-list a:hover {
+    color: var(--primary-dark);
+}
+
+/* Success and error messages */
+
+.flash {
+    margin-bottom: var(--gap);
+    padding: 12px var(--inset);
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    color: #166534;
+}
+
+.flash.error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+/* Pages shown before signing in */
+
+.solo {
+    max-width: 444px;
+    margin: 0 auto;
+    padding: 96px var(--edge) var(--edge);
+}
+
+.solo .brand {
+    margin-bottom: var(--inset);
+}
+
+.login-form h1 {
+    margin-bottom: var(--inset);
+}
+
+.login-form .field {
+    margin-bottom: 16px;
+}
+
+.login-form button {
+    width: 100%;
+    height: 40px;
+    margin-top: 8px;
+}
+
+/* Smaller screens */
+
+@media (max-width: 1200px) {
+    .stack-early {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 900px) {
+    :root {
+        --edge: 20px;
+        --inset: 20px;
+    }
+
+    .layout {
+        display: block;
+        min-height: 0;
+    }
+
+    .sidebar {
+        position: static;
+        height: auto;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 16px var(--edge);
+    }
+
+    .sidebar .brand {
+        margin: 0;
+        padding: 0;
+    }
+
+    .account {
+        justify-content: flex-end;
+        margin: 0;
+        padding: 0;
+    }
+
+    .sidebar nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        grid-template-columns: repeat(4, 1fr);
+        margin: 0 -12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .sidebar nav {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .span-2 {
+        grid-column: auto;
+    }
+
+    .solo {
+        padding-top: 48px;
+    }
+
+    /* Pending rows become two columns so Review always fits */
+    .queue thead {
+        display: none;
+    }
+
+    .queue tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        padding: 12px var(--inset);
+        border-top: 1px solid var(--gray-200);
+    }
+
+    .queue tbody td {
+        height: auto;
+        padding: 0;
+        border: 0;
+    }
+
+    .queue td:nth-child(2), .queue td:nth-child(3) {
+        grid-column: 1;
+    }
+
+    .queue td:nth-child(4) {
+        grid-area: 1 / 2 / span 3;
+        align-self: center;
+    }
+}
