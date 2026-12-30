@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Add registration{% endblock %}
+{% block description %}Register a student for a course.{% endblock %}
+{% block preview %}add-registration{% endblock %}
+{% block content %}
+{% from "_fields.html" import mark, note %}
+
+<header class="head">
+    <div>
+        <h1>Add registration</h1>
+        <p class="sub">Register a student for a course</p>
+    </div>
+</header>
+
+<form method="POST" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid">
+        <div class="field">
+            <label for="student_id">Student</label>
+            <select id="student_id" name="student_id" required {{ mark(errors, 'student_id') }}>
+                <option value="">Select student</option>
+                {% for student in students %}
+                <option value="{{ student[0] }}" {% if form.student_id == student[0]|string %}selected{% endif %}>{{ student[1] }}</option>
+                {% endfor %}
+            </select>
+            {{ note(errors, 'student_id') }}
+        </div>
+
+        <div class="field span-2">
+            <label for="course_id">Course</label>
+            <select id="course_id" name="course_id" required {{ mark(errors, 'course_id') }}>
+                <option value="">Select course</option>
+                {% for course in courses %}
+                <option value="{{ course[0] }}" {% if form.course_id == course[0]|string %}selected{% endif %}>
+                    {{ course[1] }} - {{ course[2] }}
+                </option>
+                {% endfor %}
+            </select>
+            {{ note(errors, 'course_id') }}
+        </div>
+
+        <div class="field">
+            <label for="semester">Semester</label>
+            <input type="text" id="semester" name="semester" maxlength="30"
+                   value="{{ form.semester }}" placeholder="Winter 2027" required
+                   {{ mark(errors, 'semester') }}>
+            {{ note(errors, 'semester') }}
+        </div>
+
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status" required {{ mark(errors, 'status') }}>
+                {% for status in statuses %}
+                <option value="{{ status }}" {% if form.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            {{ note(errors, 'status') }}
+        </div>
+    </div>
+
+    <div class="actions form-actions">
+        <button type="submit">Add registration</button>
+        <a class="btn quiet" href="{{ url_for('registrations') }}">Cancel</a>
+    </div>
+</form>
+
+{% endblock %}

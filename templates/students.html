@@ -3,6 +3,7 @@
 {% block description %}Browse student records and programs.{% endblock %}
 {% block preview %}students{% endblock %}
 {% block content %}
+{% from "_fields.html" import mark, note %}
 
 <header class="head">
     <div>
@@ -20,18 +21,24 @@
     <div class="grid">
         <div class="field">
             <label for="full_name">Full name</label>
-            <input type="text" id="full_name" name="full_name" maxlength="100" required>
+            <input type="text" id="full_name" name="full_name" maxlength="100"
+                   value="{{ form.full_name }}" required {{ mark(errors, 'full_name') }}>
+            {{ note(errors, 'full_name') }}
         </div>
 
         <div class="field">
             <label for="email">Email</label>
             <input type="email" id="email" name="email" maxlength="120"
-                   placeholder="name@example.com" required>
+                   value="{{ form.email }}" placeholder="name@example.com" required
+                   {{ mark(errors, 'email') }}>
+            {{ note(errors, 'email') }}
         </div>
 
         <div class="field">
             <label for="program">Program</label>
-            <input type="text" id="program" name="program" maxlength="100" required>
+            <input type="text" id="program" name="program" maxlength="100"
+                   value="{{ form.program }}" required {{ mark(errors, 'program') }}>
+            {{ note(errors, 'program') }}
         </div>
     </div>
 

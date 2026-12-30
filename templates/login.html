@@ -12,13 +12,14 @@
     <div class="field">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" maxlength="50"
-               autocomplete="username" autocapitalize="none" required autofocus>
+               value="{{ username }}" autocomplete="username" autocapitalize="none"
+               required {% if not username %}autofocus{% endif %}>
     </div>
 
     <div class="field">
         <label for="password">Password</label>
         <input type="password" id="password" name="password"
-               autocomplete="current-password" required>
+               autocomplete="current-password" required {% if username %}autofocus{% endif %}>
     </div>
 
     <button type="submit">Sign in</button>

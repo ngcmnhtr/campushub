@@ -17,14 +17,6 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-
-    <script>
-        function confirmDelete() {
-            return confirm(
-                'Are you sure you want to delete this registration?'
-            );
-        }
-    </script>
 </head>
 
 <body>
@@ -52,7 +44,7 @@
             <rect x="3" y="16" width="7" height="5" rx="1"/>
             {% endcall %}
 
-            {% call nav_link('registrations', 'Registrations', ['registrations', 'edit_registration']) %}
+            {% call nav_link('registrations', 'Registrations', ['registrations', 'add_registration', 'edit_registration']) %}
             <rect x="8" y="2" width="8" height="4" rx="1"/>
             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>
             {% endcall %}
@@ -86,7 +78,7 @@
         {% endif %}
 
         {% for category, message in get_flashed_messages(with_categories=true) %}
-        <div class="flash {{ category }}" role="status">{{ message }}</div>
+        <div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
         {% endfor %}
 
         {% block content %}{% endblock %}

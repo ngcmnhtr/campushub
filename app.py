@@ -60,7 +60,9 @@ MIN_PASSWORD_LENGTH = 12
 PUBLIC_ENDPOINTS = {"login", "static"}
 
 # Pages that only admins may open; other POST requests also need an admin
-ADMIN_ENDPOINTS = {"edit_registration", "delete_registration"}
+ADMIN_ENDPOINTS = {
+    "add_registration", "edit_registration", "delete_registration"
+}
 
 # Checked for unknown usernames so both failures take similar time
 DUMMY_HASH = generate_password_hash(secrets.token_urlsafe(32))
@@ -153,8 +155,24 @@ def read_rows(query, params=()):
             return cur.fetchall()
 
 
-def save_change(query, params, message):
-    """Commit valid changes or roll back on errors."""
+class FormError(ValueError):
+    """A problem to show in the form, next to its field when known."""
+
+    def __init__(self, message, field=None):
+        super().__init__(message)
+        self.field = field
+
+
+def form_errors(error):
+    """Return messages by field; show the others above the form."""
+    if error.field is None:
+        flash(str(error), "error")
+        return {}
+    return {error.field: str(error)}
+
+
+def save_change(query, params, message, duplicate=None):
+    """Commit valid changes or roll back and raise FormError."""
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -167,25 +185,26 @@ def save_change(query, params, message):
         )
 
     except psycopg.errors.UniqueViolation:
-        flash(
-            "This record already exists. Check the unique fields.",
-            "error"
-        )
+        raise duplicate or FormError("This record already exists") from None
 
     except psycopg.errors.ForeignKeyViolation:
-        flash("Select an existing student and course.", "error")
+        raise FormError(
+            "That student or course no longer exists, choose another"
+        ) from None
 
     except (psycopg.DataError, psycopg.IntegrityError):
-        flash("The values do not meet the database rules.", "error")
+        raise FormError(
+            "Some values are not allowed, check each field"
+        ) from None
 
     except psycopg.Error as error:
         app.logger.error(
             "Database write failed: %s", type(error).__name__
         )
-        flash(
-            "Database operation failed. Check the server and retry.",
-            "error"
-        )
+        raise FormError(
+            "Your changes were not saved because the database is "
+            "unavailable, try again"
+        ) from None
 
 
 @app.errorhandler(psycopg.Error)
@@ -209,27 +228,28 @@ def http_error(error):
     ), error.code
 
 
-def text_field(name, limit):
+def text_field(name, label, limit):
     """Validate required text fields."""
     value = request.form.get(name, "").strip()
 
-    if not value or len(value) > limit:
-        raise ValueError(
-            f"{name} is required and allows at most {limit} characters."
-        )
+    if not value:
+        raise FormError(f"Enter the {label}", name)
+
+    if len(value) > limit:
+        raise FormError(f"Use at most {limit} characters", name)
 
     return value
 
 
-def positive_id(name):
+def positive_id(name, label):
     """Validate positive PostgreSQL integer IDs."""
     try:
         value = int(request.form.get(name, ""))
     except ValueError:
-        raise ValueError(f"Select a valid {name}.") from None
+        raise FormError(f"Select a {label}", name) from None
 
     if not 1 <= value <= 2147483647:
-        raise ValueError(f"Select a valid {name}.")
+        raise FormError(f"Select a {label}", name)
 
     return value
 
@@ -250,14 +270,19 @@ def like_pattern(search):
 
 
 def registration_fields():
-    semester = normalize_semester(text_field("semester", 30))
-    status = text_field("status", 30)
+    semester = normalize_semester(text_field("semester", "semester", 30))
+    status = text_field("status", "status", 30)
 
     if status not in STATUSES:
-        raise ValueError("Choose a status from the list.")
+        raise FormError("Choose a status from the list", "status")
 
     return semester, status
 
+
+def duplicate_registration(semester):
+    return FormError(
+        f"This student already has this course in {semester}", "semester"
+    )
 
 
 # Sign in
@@ -283,10 +308,11 @@ def login():
             session["user_id"] = user_id
             return redirect(url_for("dashboard"))
 
-        flash("Incorrect username or password.", "error")
-        return redirect(url_for("login"))
+        # Keep the username so only the password needs typing again
+        flash("Incorrect username or password", "error")
+        return render_template("login.html", username=username), 401
 
-    return render_template("login.html")
+    return render_template("login.html", username="")
 
 
 # Sign out
@@ -407,74 +433,87 @@ def dashboard():
 @app.route("/students", methods=["GET", "POST"])
 def students():
 
+    errors = {}
+
     if request.method == "POST":
         try:
-            full_name = text_field("full_name", 100)
-            email = text_field("email", 120).lower()
-            program = text_field("program", 100)
+            full_name = text_field("full_name", "full name", 100)
+            email = text_field("email", "email", 120).lower()
+            program = text_field("program", "program", 100)
 
             if not re.fullmatch(
                 r"[^\s@]+@[^\s@]+\.[^\s@]+", email
             ):
-                raise ValueError(
-                    "Enter an email address such as name@example.com."
+                raise FormError(
+                    "Enter an email address such as name@example.com",
+                    "email"
                 )
 
-        except ValueError as error:
-            flash(str(error), "error")
-
-        else:
             save_change(
                 "INSERT INTO students (full_name, email, program) "
                 "VALUES (%s, %s, %s)",
                 (full_name, email, program),
                 "Student added",
+                FormError(
+                    "A student with this email already exists", "email"
+                ),
             )
+            return redirect(url_for("students"))
 
-        return redirect(url_for("students"))
+        except FormError as error:
+            errors = form_errors(error)
 
     rows = read_rows(
         "SELECT student_id, full_name, email, program "
         "FROM students ORDER BY student_id"
     )
 
-    return render_template("students.html", students=rows)
+    return render_template(
+        "students.html", students=rows, form=request.form, errors=errors
+    )
 
 
 # Courses page
 @app.route("/courses", methods=["GET", "POST"])
 def courses():
 
+    errors = {}
+
     if request.method == "POST":
         try:
-            course_code = text_field("course_code", 20).upper()
+            course_code = text_field(
+                "course_code", "course code", 20
+            ).upper()
 
             if len(course_code) > 20:
-                raise ValueError(
-                    "Course code allows at most 20 characters."
+                raise FormError(
+                    "Use at most 20 characters", "course_code"
                 )
 
-            course_title = text_field("course_title", 150)
+            course_title = text_field("course_title", "course title", 150)
 
-        except ValueError as error:
-            flash(str(error), "error")
-
-        else:
             save_change(
                 "INSERT INTO courses "
                 "(course_code, course_title) VALUES (%s, %s)",
                 (course_code, course_title),
                 "Course added",
+                FormError(
+                    "A course with this code already exists", "course_code"
+                ),
             )
+            return redirect(url_for("courses"))
 
-        return redirect(url_for("courses"))
+        except FormError as error:
+            errors = form_errors(error)
 
     rows = read_rows(
         "SELECT course_id, course_code, course_title "
         "FROM courses ORDER BY course_id"
     )
 
-    return render_template("courses.html", courses=rows)
+    return render_template(
+        "courses.html", courses=rows, form=request.form, errors=errors
+    )
 
 
 # Join students, courses and registrations
@@ -490,29 +529,8 @@ REGISTRATION_SELECT = """
 
 
 # Registrations page with search and filters
-@app.route("/registrations", methods=["GET", "POST"])
+@app.route("/registrations")
 def registrations():
-
-    # CREATE a new registration
-    if request.method == "POST":
-        try:
-            student_id = positive_id("student_id")
-            course_id = positive_id("course_id")
-            semester, status = registration_fields()
-
-        except ValueError as error:
-            flash(str(error), "error")
-
-        else:
-            save_change(
-                "INSERT INTO registrations "
-                "(student_id, course_id, semester, status) "
-                "VALUES (%s, %s, %s, %s)",
-                (student_id, course_id, semester, status),
-                "Registration added",
-            )
-
-        return redirect(url_for("registrations"))
 
     # Receive search and filter values
     search = request.args.get("search", "").strip()
@@ -565,18 +583,6 @@ def registrations():
         with conn.cursor() as cur:
 
             cur.execute(
-                "SELECT student_id, full_name "
-                "FROM students ORDER BY full_name"
-            )
-            students_list = cur.fetchall()
-
-            cur.execute(
-                "SELECT course_id, course_code, course_title "
-                "FROM courses ORDER BY course_code"
-            )
-            courses_list = cur.fetchall()
-
-            cur.execute(
                 "SELECT DISTINCT semester "
                 "FROM registrations ORDER BY semester"
             )
@@ -589,13 +595,51 @@ def registrations():
 
     return render_template(
         "registrations.html",
-        students=students_list,
-        courses=courses_list,
         registrations=registrations_list,
         semesters=semesters_list,
         search=search,
         semester_filter=semester_filter,
         status_filter=status_filter,
+    )
+
+
+# Add a registration
+@app.route("/registrations/new", methods=["GET", "POST"])
+def add_registration():
+
+    errors = {}
+
+    if request.method == "POST":
+        try:
+            student_id = positive_id("student_id", "student")
+            course_id = positive_id("course_id", "course")
+            semester, status = registration_fields()
+
+            save_change(
+                "INSERT INTO registrations "
+                "(student_id, course_id, semester, status) "
+                "VALUES (%s, %s, %s, %s)",
+                (student_id, course_id, semester, status),
+                "Registration added",
+                duplicate_registration(semester),
+            )
+            return redirect(url_for("registrations"))
+
+        except FormError as error:
+            errors = form_errors(error)
+
+    return render_template(
+        "add_registration.html",
+        students=read_rows(
+            "SELECT student_id, full_name "
+            "FROM students ORDER BY full_name"
+        ),
+        courses=read_rows(
+            "SELECT course_id, course_code, course_title "
+            "FROM courses ORDER BY course_code"
+        ),
+        form=request.form,
+        errors=errors,
     )
 
 
@@ -693,28 +737,27 @@ def export_registrations():
 )
 def edit_registration(registration_id):
 
+    errors = {}
+
+    # Reviews start on the dashboard and return there
+    reviewing = "review" in request.args
+    back = url_for("dashboard" if reviewing else "registrations")
+
     if request.method == "POST":
         try:
             semester, status = registration_fields()
 
-        except ValueError as error:
-            flash(str(error), "error")
-
-            return redirect(
-                url_for(
-                    "edit_registration",
-                    registration_id=registration_id
-                )
+            save_change(
+                "UPDATE registrations SET semester = %s, status = %s "
+                "WHERE registration_id = %s",
+                (semester, status, registration_id),
+                "Registration updated",
+                duplicate_registration(semester),
             )
+            return redirect(back)
 
-        save_change(
-            "UPDATE registrations SET semester = %s, status = %s "
-            "WHERE registration_id = %s",
-            (semester, status, registration_id),
-            "Registration updated",
-        )
-
-        return redirect(url_for("registrations"))
+        except FormError as error:
+            errors = form_errors(error)
 
     rows = read_rows(
         REGISTRATION_SELECT + " WHERE r.registration_id = %s",
@@ -726,7 +769,11 @@ def edit_registration(registration_id):
 
     return render_template(
         "edit_registration.html",
-        registration=rows[0]
+        registration=rows[0],
+        form=request.form,
+        errors=errors,
+        reviewing=reviewing,
+        back=back,
     )
 
 
@@ -737,11 +784,14 @@ def edit_registration(registration_id):
 )
 def delete_registration(registration_id):
 
-    save_change(
-        "DELETE FROM registrations WHERE registration_id = %s",
-        (registration_id,),
-        "Registration deleted",
-    )
+    try:
+        save_change(
+            "DELETE FROM registrations WHERE registration_id = %s",
+            (registration_id,),
+            "Registration deleted",
+        )
+    except FormError as error:
+        flash(str(error), "error")
 
     return redirect(url_for("registrations"))
 

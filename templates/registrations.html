@@ -7,63 +7,20 @@
 <header class="head">
     <div>
         <h1>Registrations</h1>
-        <p class="sub">Add, find and update course registrations</p>
+        <p class="sub">Find, update and export course registrations</p>
     </div>
+
+    {% if is_admin %}
+    <div class="actions">
+        <a class="btn" href="{{ url_for('add_registration') }}">Add registration</a>
+    </div>
+    {% endif %}
 </header>
-
-{% if is_admin %}
-<form method="POST" class="card">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-    <h2>Add registration</h2>
-
-    <div class="grid">
-        <div class="field">
-            <label for="student_id">Student</label>
-            <select id="student_id" name="student_id" required>
-                <option value="">Select student</option>
-                {% for student in students %}
-                <option value="{{ student[0] }}">{{ student[1] }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="field span-2">
-            <label for="course_id">Course</label>
-            <select id="course_id" name="course_id" required>
-                <option value="">Select course</option>
-                {% for course in courses %}
-                <option value="{{ course[0] }}">{{ course[1] }} - {{ course[2] }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="field">
-            <label for="semester">Semester</label>
-            <input type="text" id="semester" name="semester" maxlength="30"
-                   placeholder="Winter 2027" required>
-        </div>
-
-        <div class="field">
-            <label for="status">Status</label>
-            <select id="status" name="status" required>
-                {% for status in statuses %}
-                <option value="{{ status }}">{{ status }}</option>
-                {% endfor %}
-            </select>
-        </div>
-    </div>
-
-    <div class="actions form-actions">
-        <button type="submit">Add registration</button>
-    </div>
-</form>
-{% endif %}
 
 <form method="GET" action="{{ url_for('registrations') }}" class="card">
     <h2>Find registrations</h2>
 
-    <div class="grid">
+    <div class="grid filters">
         <div class="field">
             <label for="search">Search</label>
             <input type="text" id="search" name="search" value="{{ search }}"
@@ -147,15 +104,17 @@
                     </td>
                     <td class="sub nowrap">{{ registration[6]|short_date }}</td>
                     {% if is_admin %}
+                    {% set details = registration[1] ~ ', ' ~ registration[3] ~ ', ' ~ registration[4] %}
                     <td>
                         <div class="actions">
-                            <a class="btn quiet"
+                            <a class="btn quiet" aria-label="Edit {{ details }}"
                                href="{{ url_for('edit_registration', registration_id=registration[0]) }}">Edit</a>
-                            <form method="POST"
+                            <form method="POST" onsubmit="return confirm(this.dataset.confirm)"
+                                  data-confirm="Delete this registration?&#10;{{ details }}&#10;&#10;This can't be undone."
                                   action="{{ url_for('delete_registration', registration_id=registration[0]) }}">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button class="danger" type="submit"
-                                        onclick="return confirmDelete();">Delete</button>
+                                        aria-label="Delete {{ details }}">Delete</button>
                             </form>
                         </div>
                     </td>

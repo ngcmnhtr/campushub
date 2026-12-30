@@ -214,6 +214,10 @@ Database integrity is maintained through:
 
 ![Search and Filters](screenshots/search-filters.png)
 
+### Add Registration
+
+![Add Registration](screenshots/add-registration.png)
+
 ### Edit Registration
 
 ![Edit Registration](screenshots/edit-registration.png)

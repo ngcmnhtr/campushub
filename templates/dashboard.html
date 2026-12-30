@@ -25,7 +25,7 @@
     <div class="actions">
         <a class="btn quiet" href="{{ url_for('export_registrations') }}">Export CSV</a>
         {% if is_admin %}
-        <a class="btn" href="{{ url_for('registrations') }}">Add registration</a>
+        <a class="btn" href="{{ url_for('add_registration') }}">Add registration</a>
         {% endif %}
     </div>
 </header>
@@ -63,7 +63,7 @@
                         <td class="num">
                             <a class="btn quiet"
                                aria-label="Review {{ item.student }}, {{ item.title }}"
-                               href="{{ url_for('edit_registration', registration_id=item.id) }}">Review</a>
+                               href="{{ url_for('edit_registration', registration_id=item.id, review=1) }}">Review</a>
                         </td>
                         {% endif %}
                     </tr>
@@ -90,8 +90,8 @@
             <li>
                 <a class="status" href="{{ url_for('registrations', status=status) }}">
                     <i class="dot {{ status|lower }}"></i>{{ status }}
+                    <span class="count">{{ count }}</span>
                 </a>
-                <span>{{ count }}</span>
             </li>
             {% endfor %}
             <li class="total"><span>Total</span><span>{{ total_registrations }}</span></li>

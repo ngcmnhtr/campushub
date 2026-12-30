@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Edit registration{% endblock %}
+{% block title %}{{ 'Review' if reviewing else 'Edit' }} registration{% endblock %}
 {% block description %}Update the semester or status of a registration.{% endblock %}
 {% block preview %}edit-registration{% endblock %}
 {% block content %}
+{% from "_fields.html" import mark, note %}
 
 <header class="head">
     <div>
-        <h1>Edit registration</h1>
+        <h1>{{ 'Review' if reviewing else 'Edit' }} registration</h1>
         <p class="sub">Registered on {{ registration[6]|short_date }}</p>
     </div>
 </header>
@@ -25,24 +26,27 @@
         <div class="field">
             <label for="semester">Semester</label>
             <input type="text" id="semester" name="semester" maxlength="30"
-                   value="{{ registration[4] }}" required>
+                   value="{{ form.semester if form else registration[4] }}" required
+                   {{ mark(errors, 'semester') }}>
+            {{ note(errors, 'semester') }}
         </div>
 
         <div class="field">
             <label for="status">Status</label>
-            <select id="status" name="status" required>
+            <select id="status" name="status" required {{ mark(errors, 'status') }}>
                 {% for status in statuses %}
-                <option value="{{ status }}" {% if registration[5] == status %}selected{% endif %}>
+                <option value="{{ status }}" {% if status == (form.status if form else registration[5]) %}selected{% endif %}>
                     {{ status }}
                 </option>
                 {% endfor %}
             </select>
+            {{ note(errors, 'status') }}
         </div>
     </div>
 
     <div class="actions form-actions">
         <button type="submit">Update registration</button>
-        <a class="btn quiet" href="{{ url_for('registrations') }}">Cancel</a>
+        <a class="btn quiet" href="{{ back }}">Cancel</a>
     </div>
 </form>
 

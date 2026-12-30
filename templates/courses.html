@@ -3,6 +3,7 @@
 {% block description %}Browse the college course list.{% endblock %}
 {% block preview %}courses{% endblock %}
 {% block content %}
+{% from "_fields.html" import mark, note %}
 
 <header class="head">
     <div>
@@ -20,12 +21,16 @@
     <div class="grid">
         <div class="field">
             <label for="course_code">Course code</label>
-            <input type="text" id="course_code" name="course_code" maxlength="20" required>
+            <input type="text" id="course_code" name="course_code" maxlength="20"
+                   value="{{ form.course_code }}" required {{ mark(errors, 'course_code') }}>
+            {{ note(errors, 'course_code') }}
         </div>
 
         <div class="field span-2">
             <label for="course_title">Course title</label>
-            <input type="text" id="course_title" name="course_title" maxlength="150" required>
+            <input type="text" id="course_title" name="course_title" maxlength="150"
+                   value="{{ form.course_title }}" required {{ mark(errors, 'course_title') }}>
+            {{ note(errors, 'course_title') }}
         </div>
     </div>
 

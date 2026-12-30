@@ -1,0 +1,9 @@
+{# Marks a rejected field and moves the cursor to it #}
+{% macro mark(errors, name) %}
+{%- if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error" autofocus{% endif -%}
+{% endmacro %}
+
+{# Explains the problem under the field #}
+{% macro note(errors, name) %}
+{%- if name in errors %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif -%}
+{% endmacro %}
